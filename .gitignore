@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+
+# 교사용 해설 및 모둠별 수업 기록
+/config/private/
+/data/*
+!/data/.gitkeep
