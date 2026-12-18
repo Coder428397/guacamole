@@ -1,0 +1,19 @@
+{
+  "name": "dotori-city",
+  "version": "1.0.0",
+  "private": true,
+  "description": "도토리시에서 온 편지 - 마을 시뮬레이터와 AI 주민 에이전트 (고1 통합사회·정보 융합 수업, SDG 11)",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test server/sim.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "three": "^0.187.0"
+  }
+}
