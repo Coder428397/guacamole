@@ -13,7 +13,7 @@ function notify(message = '') {
 
 async function post(route, input, headers = {}) {
   const body = JSON.stringify(input);
-  if (hasPrivateInfo(body)) throw new Error(privacyWarning);
+  if (hasPrivateInfo(input)) throw new Error(privacyWarning);
   const response = await fetch(`/api/${route}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body
   });

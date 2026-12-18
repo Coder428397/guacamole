@@ -34,6 +34,24 @@ const first = { group: 1, plan: ['walk', 'shade'], revision: 0 };
 const personal = ['010-0000-0000', 'test@example.org', '000101-3000000', '가상시 예시로 10-3', '예시동 12번지'];
 const judgment = { group: 1, choice: '일부 수용(조정)', evidence: '시간대별 보행량', reason: '아침에 이동이 겹쳐요.' };
 
+test('검색어는 승인 목록에서만 골라 중복 없이 세~다섯 개, 입력은 저장·전송하지 않음', async t => {
+  let requests = 0;
+  const { post, directory } = await setup(t, { model: () => requests++ });
+  for (const problem of [...personal, '010\n0000\n0000', '  ']) await post('keywords', { problem }, 400);
+  for (const [problem, expected] of [
+    ['밤길이 너무 어두워요', '가로등'], ['등굣길 86명 시장 차량과 겹쳐요', '보행량'],
+    ['하천 개구리 서식 환경', '하천 생태'], ['https://example.org 20% 데이터셋 출처 요청', '접근성']
+  ]) {
+    const { keywords } = await post('keywords', { problem });
+    assert.ok(keywords.includes(expected));
+    assert.ok(keywords.length >= 3 && keywords.length <= 5 && new Set(keywords).size === keywords.length);
+    assert.ok(keywords.every(term => require('../config/sdg.json').keywords.includes(term)));
+    assert.doesNotMatch(keywords.join(), /https|데이터셋|출처|[\d%]/);
+  }
+  assert.deepEqual(fs.readdirSync(directory), []);
+  assert.equal(requests, 0);
+});
+
 test('교사 인증·해설 분리, 이장님 편지는 지정 모둠에만 도착하고 판단 전에는 진행 불가', async t => {
   const notes = { saebom: { hiddenProblem: '비공개 예시 해설' } };
   const { post } = await setup(t, { teacherKey: 'fixture', notes });

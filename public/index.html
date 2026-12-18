@@ -40,6 +40,15 @@
           <button id="submit" disabled>수정안 보내기</button>
         </section>
       </div>
+      <section class="paper" id="research">
+        <h2>공공데이터 검색어 찾기</h2>
+        <form class="row" id="keywords" autocomplete="off">
+          <input id="problem" aria-label="우리 모둠이 정한 도시 문제" required maxlength="160" placeholder="우리 모둠이 정한 도시 문제를 적어 보세요.">
+          <button>검색어 보기</button>
+        </form>
+        <small>개인정보 없이 적어 주세요. 실제 자료는 직접 검색해 확인해야 해요.</small>
+        <div class="row" id="terms" role="status"></div>
+      </section>
       <section id="mail">
         <h2>편지함</h2>
         <div id="inbox"></div>

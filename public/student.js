@@ -10,6 +10,14 @@ $('#enter').onsubmit = event => {
   run($('#enter button'), async () => openGroup(await post('group', { group: Number(input) })));
 };
 $('#leave').onclick = () => location.reload();
+$('#keywords').onsubmit = event => {
+  event.preventDefault();
+  $('#terms').replaceChildren();
+  run($('#keywords button'), async () => {
+    const { keywords } = await post('keywords', { problem: $('#problem').value });
+    $('#terms').append(...keywords.map(term => element('span', term, 'quiet')));
+  });
+};
 
 const embedded = location.hash.match(/^#group=([1-9]\d?)$/);
 if (embedded && window.self !== window.top) {

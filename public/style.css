@@ -34,6 +34,9 @@ li { margin-bottom: 12px; }
 #cost { margin: 15px 0; font-weight: bold; }
 #cost.warning { color: #a43026; }
 #mail { margin-top: 28px; }
+#research { margin-top: 20px; }
+#problem { flex: 1 1 300px; }
+#terms span { margin-top: 12px; padding: 5px 12px; border-radius: 16px; }
 .record { margin-top: 12px; padding-top: 14px; border-top: 1px dashed #c9ccbc; display: grid; gap: 8px; }
 .record textarea { resize: vertical; width: 100%; }
 #next, details { margin-top: 20px; padding: 15px; background: #e6ecdf; border-radius: 12px; }

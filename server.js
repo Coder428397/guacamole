@@ -48,7 +48,7 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
   app.use(express.json({ limit: '48kb' }));
   app.use('/api', (req, _res, next) => {
     check(req.is('application/json') && req.body && !Array.isArray(req.body), '입력 형식을 확인해 주세요.');
-    check(!hasPrivateInfo(JSON.stringify(req.body)), privacyWarning);
+    check(!hasPrivateInfo(req.body), privacyWarning);
     next();
   });
 
@@ -97,6 +97,16 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
     group, revision, rounds, village: villageFor({ villageId }), goal: sdg.goal, number: sdg.number, reportReasons
   });
   app.post('/api/group', (req, res) => res.json(student(read(req.body.group))));
+  app.post('/api/keywords', (req, res) => {
+    const problem = text(req.body.problem, 160).replace(/\s/g, '');
+    const topics = (sdg.topics || []).filter(topic => topic.matches.some(word => problem.includes(word)));
+    const terms = topics.length ? topics.flatMap(topic => topic.terms) : sdg.keywords;
+    const allowed = terms.filter(term => sdg.keywords.includes(term) && safeOutput(term) &&
+      /^[가-힣 ]{2,20}$/.test(term) && !/현황|전국|기관|포털|자료|목록|데이터|정보원/.test(term));
+    const keywords = [...new Set(allowed)].slice(0, 5);
+    check(keywords.length >= 3, '선생님께 검색어 설정 확인을 요청해 주세요.', 500);
+    res.json({ keywords });
+  });
   app.post('/api/report', (req, res) => {
     const { group, revision, letterId, reason } = req.body;
     const state = read(group);
