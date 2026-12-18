@@ -12,7 +12,7 @@ const factClass = (f) => (/늦음/.test(f) ? 'late' : /남음/.test(f) ? 'ok' : 
 /** 지금 사업을 켜고 끌 수 있는가 — 안 되면 까닭을 돌려준다 */
 function editBlock(ctx) {
   const v = ctx.v;
-  if (!ctx.canEdit) return '이 마을을 맡은 모둠만 고칠 수 있어요.';
+  if (!ctx.canEdit) return '';   // 구경하는 화면: 저장 없이 자유롭게 켜 보고 실행해 볼 수 있다
   if (!confirmed(v)) return '문제를 선생님께 확인받은 뒤에 고칠 수 있어요.';
   if (v.solve.complaint && !bothJudged(v)) return '주민 편지와 시청 편지를 판단한 뒤에 다시 고칠 수 있어요.';
   return '';
@@ -70,7 +70,7 @@ export function renderWork(ctx, el) {
 
   // ── 사업 고르기
   const card = h('div', { class: 'card pad' });
-  card.append(h('div', { class: 'panel-h' }, h('h3', null, '마을 고치기'),
+  card.append(h('div', { class: 'panel-h' }, h('h3', null, ctx.canEdit ? '마을 고치기' : '마을 실행해 보기'),
     h('button', { class: 'xbtn', 'aria-label': '닫기', onclick: () => ctx.closeWork() }, icon('x'))));
   if (block) card.append(h('div', { class: 'note', style: { marginBottom: '12px' } }, block));
   card.append(
@@ -99,7 +99,7 @@ export function renderWork(ctx, el) {
   scroll.append(card);
 
   // ── 실행 결과
-  const run = s.lastRun;
+  const run = ctx.canEdit ? s.lastRun : ctx.tryRun;
   const fresh = run && sameSet(run.projects, ctx.working);
   const res = h('div', { class: 'card pad' });
   res.append(h('div', { class: 'panel-h' }, h('h3', null, '실행 결과'),
@@ -110,20 +110,21 @@ export function renderWork(ctx, el) {
 
   // ── 아래에 늘 보이는 단추: 실행 · 저장
   const canSave = ctx.canEdit && !block && !over && (which === 'final' || ctx.working.length > 0);
-  const why = !ctx.canEdit ? '' : block ? '' : over ? '도토리가 한도를 넘었어요. 사업을 하나 꺼 주세요.'
+  const why = !ctx.canEdit ? (over ? '도토리가 한도를 넘었어요. 사업을 하나 꺼 주세요.' : '구경하는 화면이에요. 켜 보고 실행해도 저장되지 않아요.') : block ? '' : over ? '도토리가 한도를 넘었어요. 사업을 하나 꺼 주세요.'
     : which === 'first' && !ctx.working.length ? '사업을 하나 이상 켜면 저장할 수 있어요.' : '';
   if (why) foot.append(h('p', { class: 'foot-hint' }, why));
   foot.append(h('div', { class: 'row' },
-    h('button', { class: 'btn big grow', disabled: over, onclick: async (e) => {
+    h('button', { class: `btn big grow ${ctx.canEdit ? '' : 'teal'}`, disabled: over, onclick: async (e) => {
       await busy(e.currentTarget, async () => {
         const out = await post(`/api/village/${ctx.zone}/run`, { projects: ctx.working });
         if (ctx.canEdit) ctx.apply((await get(`/api/village/${ctx.zone}`)).village, { keepDraft: true });
+        else ctx.tryRun = out.run;
         ctx.showRun(out.run, { hop: true });
         rerender();
       });
     } }, icon('play', 18), '실행해 보기'),
-    h('button', { class: 'btn coral big grow', disabled: !canSave, onclick: (e) => save(ctx, which, e.currentTarget) },
-      icon('save', 18), `${name}${s.versions[which] ? ' 다시' : ''} 저장`)));
+    ctx.canEdit ? h('button', { class: 'btn coral big grow', disabled: !canSave, onclick: (e) => save(ctx, which, e.currentTarget) },
+      icon('save', 18), `${name}${s.versions[which] ? ' 다시' : ''} 저장`) : null));
   scroll.scrollTop = keepScroll;
 }
 

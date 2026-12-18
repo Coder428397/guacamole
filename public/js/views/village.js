@@ -57,14 +57,15 @@ export async function mount(root, zoneArg) {
   root.append(stageEl, leftEl, rightEl);
 
   const latestSaved = () => (v.solve.versions.final ? 'final' : v.solve.versions.first ? 'first' : 'initial');
-  const runOf = (key) => (key === 'work' ? (v.solve.lastRun || v.solve.initialRun) : key === 'initial' ? v.solve.initialRun : (v.solve.versions[key] || {}).run) || null;
+  const runOf = (key) => (key === 'work' ? (canEdit ? (v.solve.lastRun || v.solve.initialRun) : ctx.tryRun) : key === 'initial' ? v.solve.initialRun : (v.solve.versions[key] || {}).run) || null;
 
   const ctx = {
     zone, canEdit, color,
     get v() { return v; },
-    working: [...(v.solve.working || [])],
+    working: canEdit ? [...(v.solve.working || [])] : [],
     view: canEdit ? 'work' : latestSaved(),   // 'work'(고치는 중) | 'initial' | 'first' | 'final'
     shownRun: null,
+    tryRun: null,            // 구경하는 화면에서 저장 없이 실행해 본 결과
     right: null,             // 'first' | 'complaint' | 'city'
     left: false,
     draft: null,
@@ -110,6 +111,7 @@ export async function mount(root, zoneArg) {
               : `${v.solverGroup}모둠이 고친 마을`)))),
     h('div', { class: 'hud tr' },
       compareBtn,
+      h('button', { class: 'pill', onclick: () => (ctx.left ? closeWork() : openWork()) }, icon('tool', 18), canEdit ? '마을 고치기' : '실행해 보기'),
       h('button', { class: 'pill', onclick: () => ctx.openConditions() }, icon('list', 18), '조건표')));
 
   // ── 아래 띠: 지금 할 일 한 문장 + 다섯 단계
@@ -348,8 +350,8 @@ export async function mount(root, zoneArg) {
     setShift();
     paint();
   }
+  /** 사업을 켜고 실행해 보는 패널. 언제든, 누구든 열 수 있다 (저장은 이 마을을 맡은 모둠만). */
   function openWork() {
-    if (!canEdit) return;
     ctx.left = true;
     if (ctx.right && window.innerWidth < 1500) { ctx.right = null; rightEl.classList.add('hidden'); }
     leftEl.classList.remove('hidden');
