@@ -38,6 +38,15 @@ const SPOTS = {
   tree: [P(-3.5, 5.2), P(-0.6, 6.4)],
   shelter: [P(-3.6, 3.9, 0)],
 };
+// 마을을 만든 모둠이 사업마다 고른 자리 (sim.js의 PLACES와 짝)
+const PLACE_SPOTS = {
+  home: [P(-2.7, -0.35, 0), P(-9.0, -0.3, 0), P(-6.0, -0.2, 0)],
+  stop: [P(-0.9, -0.3, 0), P(1.3, -0.2, 0), P(1.9, 3.8, 0)],
+  road: [P(-1.8, ROAD_Z + 0.55, 0, 1.6), P(8.4, ROAD_Z + 0.55, Math.PI, 1.6), P(-7.5, ROAD_Z - 0.55, 0, 1.6)],
+  landmark: [P(8.2, -2.2), P(6.8, -0.3), P(9.8, -0.4)],
+  park: [P(-3.5, 4.4), P(-1.3, 4.3), P(-8.2, 7.4), P(-5.0, 7.4)],
+  lot: [P(7.0, 4.8, 0), P(6.3, 6.6, 0)],
+};
 const TOPIC_SPOTS = {
   housing: {
     bench: [P(0.9, ROAD_Z - 1.9, 0, 1.3)],                                // 버스 정류장 지붕 아래
@@ -380,8 +389,8 @@ export class VillageScene extends Stage {
     for (const item of list) {
       let p = this.props.get(item.id);
       if (!p) {
-        // 이 마을 배경에 맞는 자리 → 종류에 어울리는 자리 → 앞마당의 빈자리
-        const wish = [...((TOPIC_SPOTS[this.topic] || {})[item.prop] || []), ...(SPOTS[item.prop] || []), ...PROP_SLOTS];
+        // 만든 모둠이 고른 자리 → 이 마을 배경에 맞는 자리 → 종류에 어울리는 자리 → 앞마당의 빈자리
+        const wish = [...(PLACE_SPOTS[item.place] || []), ...((TOPIC_SPOTS[this.topic] || {})[item.prop] || []), ...(SPOTS[item.prop] || []), ...PROP_SLOTS];
         const spot = wish.find((s) => !used.has(key(s))) || PROP_SLOTS[PROP_SLOTS.length - 1];
         used.add(key(spot));
         const group = makeProp(item.prop, rng(this.props.size + 3));

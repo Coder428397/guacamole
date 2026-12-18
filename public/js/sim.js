@@ -43,6 +43,9 @@ export const TOPICS = {
 export const ZONES = ['A', 'B', 'C', 'D', 'E'];
 
 // 사업을 켰을 때 마을 화면에 놓이는 소품 종류
+/** 켠 사업의 소품을 마을 어디에 세울지. 비워 두면 종류와 마을 배경에 맞춰 알아서 놓는다. */
+export const PLACES = { '': '알아서 놓기', home: '집 앞', stop: '길가·정류장', road: '찻길 위', landmark: '큰 건물 앞', park: '길 건너 공원', lot: '길 건너 빈터' };
+
 export const PROPS = {
   bench: '의자·벤치', ramp: '경사로', bus: '버스', hall: '건물·회관', bridge: '다리',
   sign: '안내판·전광판', net: '안전망', fence: '울타리·구역', box: '상자·물품',

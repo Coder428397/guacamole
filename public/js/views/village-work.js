@@ -152,7 +152,7 @@ async function save(ctx, which, button) {
   const name = which === 'first' ? '1차 수정본' : '최종본';
   const cost = costOf(ctx.v, ctx.working);
   const ask = which === 'first'
-    ? `지금 켜 둔 사업(${cost}도토리)을 1차 수정본으로 저장할까요?\n저장한 뒤 AI 주민이 이 마을을 이용해 봐요.`
+    ? `지금 켜 둔 사업(${cost}도토리)을 1차 수정본으로 저장할까요?\n저장하면 시청 편지가 바로 오고, AI 주민이 이 마을을 이용해 볼 수 있어요.`
     : `지금 켜 둔 사업(${cost}도토리)을 최종본으로 저장할까요?`;
   if (!(await confirmBox(ask, { ok: '저장하기' }))) return;
   await busy(button, async () => {
@@ -162,6 +162,7 @@ async function save(ctx, which, button) {
     ctx.showRun(out.village.solve.versions[which].run, { hop: true });
     toast(which === 'first' ? '1차 수정본을 저장했어요. 이제 AI 주민이 이용해 볼 차례예요.' : '최종본을 저장했어요!', 'good');
     if (which === 'final') ctx.openCompare();
+    else ctx.requestCity();   // 시청 편지는 기다리지 않고 바로 받는다
   });
 }
 

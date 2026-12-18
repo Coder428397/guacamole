@@ -486,6 +486,13 @@ pre.log { white-space: pre-wrap; word-break: break-word; font: 13.5px/1.55 ui-mo
   .tourstage { min-height: 300px; }
   .tourside { max-height: none; }
 }
+.mergegrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.mergekind { align-self: flex-start; font-size: 15px; padding: 4px 14px; }
+.mergev { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14.5px; padding: 2px 10px 2px 3px; border-radius: 999px; background: var(--cream-2); }
+.mergev .zbadge { width: 24px; height: 24px; border-radius: 50%; font-size: 13px; }
+.mergeq { margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--line); font-weight: 800; color: var(--teal-d); }
+.mergeq svg.ic { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+@media (max-width: 900px) { .mergegrid { grid-template-columns: 1fr; } }
 .citygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
 
 /* ───────── 알림 ───────── */

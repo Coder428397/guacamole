@@ -72,7 +72,7 @@ export async function mount(root, zoneArg) {
     left: false,
     draft: null,
     scene: null,
-    apply, paint, savePatch, openLetter, openRight, closeRight, openWork, closeWork, visit, showRun, showVersion, syncProps, stepKey,
+    apply, paint, savePatch, requestCity, openLetter, openRight, closeRight, openWork, closeWork, visit, showRun, showVersion, syncProps, stepKey,
     openConditions: () => openConditions(ctx),
     openCompare: () => openCompare(ctx),
   };
@@ -178,7 +178,7 @@ export async function mount(root, zoneArg) {
   /** 지금 보는 판에 켜진 사업을 마을에 세운다 */
   function syncProps() {
     const ids = ctx.view === 'work' ? ctx.working : ctx.view === 'initial' ? [] : ((v.solve.versions[ctx.view] || {}).projects || []);
-    const list = v.projects.filter((p) => ids.includes(p.id)).map((p) => ({ id: p.id, prop: p.prop, name: p.name }));
+    const list = v.projects.filter((p) => ids.includes(p.id)).map((p) => ({ id: p.id, prop: p.prop, name: p.name, place: p.place }));
     const anchors = scene.setProps(list);
     for (const [id, el] of propChips) {
       if (!list.some((p) => p.id === id)) { scene.removeLabel(el); propChips.delete(id); }
@@ -264,7 +264,7 @@ export async function mount(root, zoneArg) {
     else if (key === 'visit') visit();
     else if (key === 'waitLetter') toast('연결이 끊겨 선생님이 확인한 편지로 대신해요. 조금만 기다려요.');
     else if (key === 'judgeComplaint') openLetter(null, 'complaint');
-    else if (key === 'waitCity') { toast('시청 편지는 선생님이 화면을 보고 직접 써 줘요. 조금만 기다려요.'); if (complaintReady()) openRight('complaint'); }
+    else if (key === 'waitCity') { toast('시청 편지를 쓰고 있어요. 조금만 기다려요.'); requestCity(); }
     else if (key === 'judgeCity') openLetter(null, 'city');
     else if (key === 'done') ctx.openCompare();
   }
@@ -372,6 +372,24 @@ export async function mount(root, zoneArg) {
     paint();
   }
 
+  // ── 시청 편지: 1차 수정본을 저장하면 AI가 바로 써서 보낸다
+  let askingCity = false;
+  async function requestCity() {
+    if (!canEdit || askingCity || !v.solve.versions.first) return;
+    askingCity = true;
+    try {
+      const had = !!v.solve.cityLetter;
+      const out = await post(`/api/village/${zone}/city-auto`, {});
+      const fresh = !had && !v.solve.cityLetter && !!out.village.solve.cityLetter;
+      apply(out.village, { keepDraft: true });
+      if (fresh) toast('시청 편지 한 통이 도착했어요!', 'good');
+    } catch (e) {
+      toast(e.message, 'bad');
+    } finally {
+      askingCity = false;
+    }
+  }
+
   // ── AI 주민의 방문
   async function visit() {
     if (!canEdit) return;
@@ -436,6 +454,9 @@ export async function mount(root, zoneArg) {
 
   syncProps();
   paint();
+
+  // 1차 수정본은 있는데 시청 편지가 아직 없으면 지금 받아 온다
+  if (canEdit && v.solve.versions.first && !v.solve.cityLetter) requestCity();
 
   // 들어오자마자 지금 할 일을 펼쳐 둔다 (좁은 화면에서는 마을이 가려지므로 열지 않는다)
   if (canEdit) {

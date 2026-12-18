@@ -251,7 +251,7 @@ export async function mount(root) {
         : h('p', { class: 'muted' }, p.status === 'draft' || !p.status ? '아직 이 모둠이 확인을 요청하지 않았어요.' : p.status === 'recheck' ? '모둠이 다시 살펴보는 중이에요.' : '이미 확인을 마쳤어요.'));
   }
 
-  // ── 편지 (4차시): 주민 편지 살펴보기, 시청 편지 쓰기
+  // ── 편지 (4차시): 주민 편지와 AI가 보낸 시청 편지 살펴보기, 필요하면 시청 편지를 직접 써서 바꾸기
   function viewLetter(v, foot) {
     const d = draftOf(v);
     const s = v.solve;
@@ -265,9 +265,9 @@ export async function mount(root) {
           runList(s.aiRun || first.run)),
         complaintBox(v, d)),
       h('div', { class: 'subcard', style: { margin: 0 } },
-        h('h4', null, icon('pen', 16), '시청 편지', s.cityLetter ? h('span', { class: 'tag blue' }, `보냄 · ${when(s.cityLetter.at)}`) : h('span', { class: 'tag coral' }, '아직 안 보냄')),
+        h('h4', null, icon('pen', 16), '시청 편지', s.cityLetter ? h('span', { class: 'tag blue' }, `${{ ai: 'AI가 보냄', rule: '자동으로 보냄' }[s.cityLetter.source] || '선생님이 보냄'} · ${when(s.cityLetter.at)}`) : h('span', { class: 'tag coral' }, '아직 안 보냄')),
         s.cityLetter ? h('p', { style: { marginBottom: '10px' } }, `“${s.cityLetter.text}”`) : null,
-        h('p', { class: 'small muted', style: { marginBottom: '8px' } }, '화면을 보고 질문 한 가지를 직접 씁니다. 틀: “화면에서 (관찰한 장면)을 확인했어요. (주민이나 조건)을 함께 살펴보면 어떤 점이 달라질까요?”'),
+        h('p', { class: 'small muted', style: { marginBottom: '8px' } }, '1차 수정본을 저장하면 AI가 실행 기록을 보고 질문 한 가지를 써서 바로 보냅니다. 아래에 직접 써서 다시 보내면 선생님의 편지로 바뀝니다. 틀: “화면에서 (관찰한 장면)을 확인했어요. (주민이나 조건)을 함께 살펴보면 어떤 점이 달라질까요?”'),
         h('div', { class: 'grid2' },
           field('관찰한 장면', bound(d, 'scene', input('', { placeholder: '예: 두 사람이 같은 정류장을 이용하는 장면' }))),
           field('함께 살펴볼 주민이나 조건', bound(d, 'target', input('', { placeholder: '예: 두 사람이 지나온 길과 기다린 시간' })))),
@@ -413,9 +413,11 @@ export async function mount(root) {
             ['첫 편지 초안 쓰기', '2차시 · 마을 제작', '[12정02-03] 문제 해결에 적합한 데이터를 수집한다', '초안을 소리 내어 읽고, 정답이 보이는 표현을 고쳐 제출한다'],
             ['주민의 행동 고르기 (인식 → 판단 → 행동)', '4차시 · 1차 수정본', '[12정04-01] 지능 에이전트 분석', '목표 · 살펴본 것 · 고른 행동을 읽고, AI가 한 일과 사람이 판단할 일을 구분한다'],
             ['주민 편지 쓰기 (겪은 변화 · 여전히 불편한 점)', '4차시 · 1차 수정본', '[10통사1-05-01] 산업화·도시화에 따른 문제의 해결 방안 제안', '편지를 실행 기록과 맞춰 보고 수용 · 일부 수용 · 거부를 근거와 함께 정한다'],
-            ['기록과 대조해 다시 쓰기, 대체 편지', '첫 편지 · 주민 편지', '부적절한 응답과 개인정보 대응', '이상한 편지를 신고하고, 왜 이상한지 설명한다'],
+            ['시청 편지 쓰기 (1차 수정본을 본 질문 한 가지)', '4차시 · 1차 수정본 저장 직후', '[10통사1-05-01] 해결 방안을 근거를 들어 조정', '질문을 읽고 다시 확인한 사실을 근거로 수용 · 일부 수용 · 거부를 정한다'],
+            ['다섯 마을이 하나의 도시가 된다면 (가상의 상황)', '6차시 · 섬 전체 탐구', '[10통사1-05-01] 생활공간의 변화와 문제를 연결해 이해', '문제 · 시너지 · 사회적인 상황을 읽고, 맞는 말인지와 우리의 선택을 토의한다'],
+            ['기록과 대조해 다시 쓰기, 대체 편지', 'AI가 쓰는 모든 글', '부적절한 응답과 개인정보 대응', '이상한 편지를 신고하고, 왜 이상한지 설명한다'],
           ].map((row) => h('tr', null, row.map((x, i) => h('td', null, i === 0 ? h('b', null, x) : x)))))),
-        h('div', { class: 'note', style: { marginTop: '12px' } }, 'AI가 하지 않는 것: 문제의 이름이나 원인 알려 주기 ✕ · 해결책 추천 ✕ · 점수·별점·만족도 매기기 ✕ · 시간과 비용 계산 ✕ (시뮬레이터가 계산) · 시청 편지 쓰기 ✕ (교사가 직접)'))));
+        h('div', { class: 'note', style: { marginTop: '12px' } }, 'AI가 하지 않는 것: 문제의 이름이나 원인 알려 주기 ✕ · 해결책 추천 ✕ · 점수·별점·만족도 매기기 ✕ · 시간과 비용 계산 ✕ (시뮬레이터가 계산) · 학생 대신 판단하기 ✕ (수용할지, 무엇을 고칠지는 모둠이 정함)'))));
     drawHint();
     showTest(ai.test);
 

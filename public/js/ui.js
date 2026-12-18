@@ -187,7 +187,7 @@ export function josa(word, withBatchim, without) {
 export const DECISION = { accept: '수용', partial: '일부 수용 (조정)', reject: '거부' };
 
 /** 교사가 그 마을에서 지금 할 일 (서버의 teacherTodo와 짝) */
-export const TODO_TEXT = { review: '검토를 기다려요', confirm: '문제 확인을 요청했어요', letter: '시청 편지를 쓸 차례예요', fallback: '대체 편지를 확인해 주세요' };
+export const TODO_TEXT = { review: '검토를 기다려요', confirm: '문제 확인을 요청했어요', letter: '시청 편지가 아직 없어요', fallback: '대체 편지를 확인해 주세요' };
 
 export function when(iso) {
   if (!iso) return '';

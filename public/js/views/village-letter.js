@@ -4,6 +4,9 @@ import { h, clear, icon, toast, modal, field, input, textarea, busy, DECISION } 
 import { chosenOption, optionFacts } from '../sim.js';
 import { runRow } from './village-work.js';
 
+/** 시청 편지를 누가 썼는지 (숨기지 않고 그대로 적는다) */
+const CITY_SRC = { ai: 'AI가 1차 수정본의 실행 기록을 보고 쓴 질문이에요', rule: '1차 수정본의 실행 기록으로 자동으로 만든 질문이에요', teacher: '선생님이 화면을 보고 직접 쓴 편지예요' };
+const CITY_TAG = { ai: 'AI가 1차 수정본을 보고 쓴 질문', rule: '자동으로 만든 질문', teacher: '선생님이 화면을 보고 쓴 질문' };
 const TITLE = { first: '첫 편지', complaint: '주민 편지', city: '시청 편지' };
 const confirmed = (v) => ['ok', 'rechecked'].includes(v.solve.problem.status);
 const arrived = (v, kind) => (kind === 'complaint' ? !!(v.solve.complaint && !v.solve.complaint.pending) : kind === 'city' ? !!v.solve.cityLetter : true);
@@ -20,7 +23,7 @@ function letterPages(ctx, kind) {
     const src = c.source === 'ai' ? 'AI 주민이 쓴 편지 · 실행 기록과 대조를 마쳤어요' : '연결이 끊겨 선생님이 확인한 대체 편지예요';
     return c.parts.map((p) => ({ hello: to, body: p.changed, sub: p.still, bye: `${v.name} ${p.name} 드림`, src }));
   }
-  return [{ hello: `${v.solverGroup}모둠에게,`, body: v.solve.cityLetter.text, bye: '도토리 시청 드림', src: '선생님이 화면을 보고 직접 쓴 편지예요' }];
+  return [{ hello: `${v.solverGroup}모둠에게,`, body: v.solve.cityLetter.text, bye: '도토리 시청 드림', src: CITY_SRC[v.solve.cityLetter.source] || CITY_SRC.teacher }];
 }
 
 /** 편지 확인 화면 — 편지지 한 장씩 넘겨 읽는다 */
@@ -143,13 +146,13 @@ function letterCard(ctx, kind) {
         c.source === 'ai' ? `AI 주민이 씀 · 실행 기록과 대조 ${c.check && c.check.tries > 1 ? `(${c.check.tries}번째에 통과)` : '통과'}` : '선생님이 확인한 대체 편지'),
       v.solve.aiRun ? h('button', { class: 'btn sm block', style: { marginTop: '10px' }, onclick: () => openTrace(ctx) }, icon('robot', 16), 'AI 주민이 어떻게 골랐는지 보기') : null));
   } else {
-    card.append(sec('blue', '선생님이 화면을 보고 쓴 질문', v.solve.cityLetter.text));
+    card.append(sec('blue', CITY_TAG[v.solve.cityLetter.source] || CITY_TAG.teacher, v.solve.cityLetter.text));
     from = '도토리 시청 드림';
   }
   card.append(h('div', { class: 'lfoot' },
     h('b', null, from),
     h('button', { class: 'btn sm ghost', onclick: () => openPaper(ctx, kind, 0) }, '편지지로 보기'),
-    ctx.canEdit && kind !== 'city' ? h('button', { class: 'reportbtn', onclick: () => report(ctx, kind) }, icon('flag', 14), '이상한 편지 신고') : null));
+    ctx.canEdit && (kind !== 'city' || v.solve.cityLetter.source === 'ai') ? h('button', { class: 'reportbtn', onclick: () => report(ctx, kind) }, icon('flag', 14), '이상한 편지 신고') : null));
   return card;
 }
 

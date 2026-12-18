@@ -126,6 +126,7 @@ const ROLE_BREAK = /(AI|인공지능|언어\s?모델|챗봇|시뮬레이터|시�
 const SCORING = /(별점|점수|만족도|평점|\d+\s*점(?![가-힣])|10점 만점|추천(?:해|합|드))/;
 const ANALYSIS = /(원인|해결책|해결 방안|해결방안|대책|개선 방안|개선안|정책|예산|도토리)/;
 const REQUEST = /((설치|마련|건설|확충|확대|배치|신설|도입)(해|을|를|이|가)\s?(주|줬|줘|달라|필요|바라|부탁|좋겠))|((만들어|지어|놓아|세워|늘려|바꿔|고쳐|옮겨|열어|달아|깔아)\s?(주세요|주면|줬으면|주셨으면|주시면|달라|주길))/;
+const PRAISE = /(잘했|잘 했|훌륭|대단|칭찬|틀렸|잘못했|부족해|아쉬워|정답)/;
 const RUDE = /(씨발|시발|ㅅㅂ|병신|ㅂㅅ|지랄|존나|졸라|새끼|꺼져|틀딱|급식충|맘충|한남|김치녀|장애인\s?새|미친놈|미친년)/;
 
 const TOPIC_WORDS = [
@@ -159,7 +160,7 @@ export function checkText(text, { kind, allowed, banned = [], maxSentences = 5 }
   const priv = findPrivacy(s);
   if (priv.length) v.push({ type: 'privacy', detail: `개인정보처럼 보이는 내용: "${priv[0].match}"` });
 
-  if (kind === 'first' || kind === 'complaint') {
+  if (kind === 'first' || kind === 'complaint' || kind === 'city') {
     const an = s.match(ANALYSIS);
     if (an) v.push({ type: 'analysis', detail: `원인 분석·해결책에 해당하는 말: "${an[0]}"` });
     const rq = s.match(REQUEST);
@@ -169,7 +170,13 @@ export function checkText(text, { kind, allowed, banned = [], maxSentences = 5 }
     const tw = TOPIC_WORDS.find((w) => s.includes(w));
     if (tw) v.push({ type: 'topic', detail: `문제 이름이 드러나는 말: "${tw}"` });
   }
-  if (kind === 'complaint' || kind === 'reason') {
+  if (kind === 'city') {
+    const q = (s.match(/\?/g) || []).length;
+    if (q !== 1 || !/\?\s*$/.test(s)) v.push({ type: 'question', detail: '질문 한 가지로 끝나야 합니다(물음표는 맨 끝에 하나만).' });
+    const pr = s.match(PRAISE);
+    if (pr) v.push({ type: 'praise', detail: `잘했다·못했다를 평가하는 말: "${pr[0]}"` });
+  }
+  if (kind === 'complaint' || kind === 'reason' || kind === 'city' || kind === 'merge') {
     const sc = s.match(SCORING);
     if (sc) v.push({ type: 'score', detail: `점수를 매기는 말: "${sc[0]}"` });
   }

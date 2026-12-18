@@ -1,6 +1,6 @@
 // 6차시 — 다섯 마을을 함께 읽기 (열린 과제 · 섬 전체 탐구)
-import { get, session } from '../api.js';
-import { h, add, clear, icon, acorn, ZONE_COLOR, villageName, villageMark } from '../ui.js';
+import { get, post, session } from '../api.js';
+import { h, add, clear, icon, acorn, busy, toast, when, ZONE_COLOR, villageName, villageMark } from '../ui.js';
 import { go } from '../nav.js';
 import { chosenOption, optionFacts } from '../sim.js';
 import { VillageScene } from '../scene/village.js';
@@ -85,7 +85,7 @@ export async function mount(root) {
 
     // 마을에 세운 것과 그 이름표
     if (sc.ok) {
-      const anchors = sc.setProps(st.projects.map((p) => ({ id: p.id, prop: p.prop, name: p.name })));
+      const anchors = sc.setProps(st.projects.map((p) => ({ id: p.id, prop: p.prop, name: p.name, place: p.place })));
       for (const [id, el] of tour.props) if (!st.projects.some((p) => p.id === id)) { sc.removeLabel(el); tour.props.delete(id); }
       for (const a of anchors) {
         if (tour.props.has(a.id)) continue;
@@ -145,6 +145,51 @@ export async function mount(root) {
       if (tour.elapsed >= STAGE_SECONDS) advance();
     }, 100);
   }
+
+  // ───────── 하나의 도시가 된다면: AI가 다섯 마을의 지금 모습을 보고 지어낸 가상의 상황 ─────────
+  const MERGE_KIND = { problem: ['coral', '생길 수 있는 문제'], synergy: ['teal', '서로 도움이 되는 점'], social: ['purple', '사회적인 상황'] };
+  const mergeBody = h('div');
+  const badgeOf = (name) => {
+    const v = data.villages.find((x) => x.name === name);
+    return h('span', { class: 'mergev' }, v ? h('span', { class: 'zbadge', style: { background: ZONE_COLOR[v.zone].main } }, villageMark(v)) : null, name);
+  };
+  async function askMerge(button, again) {
+    await busy(button, async () => {
+      const out = await post('/api/city/merge', { again });
+      data.merge = out.merge;
+      paintMerge();
+      toast('가상의 상황이 도착했어요.', 'good');
+    });
+  }
+  function paintMerge() {
+    clear(mergeBody);
+    const m = data.merge;
+    if (!m) {
+      add(mergeBody, [
+        h('p', { class: 'desc' }, '다섯 마을이 길로 이어져 하나의 도시가 된다면 어떤 일이 생길까요? AI가 다섯 마을의 조건과 켠 사업, 주민의 행동을 보고 있을 법한 상황을 들려줘요.'),
+        data.aiReady ? h('button', { class: 'btn teal big', onclick: (e) => askMerge(e.currentTarget, false) }, icon('spark', 18), 'AI에게 가상의 상황 물어보기')
+          : h('div', { class: 'note' }, 'AI가 아직 연결되지 않았어요. 선생님이 교사실에서 AI를 연결하면 볼 수 있어요.')]);
+      return;
+    }
+    add(mergeBody, [
+      h('div', { class: 'note blue', style: { marginBottom: '14px' } }, 'AI가 다섯 마을의 지금 모습을 보고 지어낸 가상의 상황이에요. 실제 지역에 대한 예측이 아니에요. 맞는 말인지, 우리라면 어떻게 할지는 함께 이야기해서 정해요.'),
+      m.stale ? h('div', { class: 'note', style: { marginBottom: '14px' } }, '이 이야기를 만든 뒤에 마을이 바뀌었어요. 지금 모습으로 다시 만들 수 있어요.') : null,
+      h('div', { class: 'mergegrid' }, ['problem', 'synergy', 'social'].map((kind) => {
+        const list = m.items.filter((x) => x.type === kind);
+        return h('div', { class: 'stack' }, h('span', { class: `tag ${MERGE_KIND[kind][0]} mergekind` }, MERGE_KIND[kind][1]),
+          list.length ? list.map((x) => h('div', { class: 'subcard', style: { margin: 0 } },
+            h('h4', null, x.title),
+            h('div', { class: 'row wrap', style: { gap: '6px', marginBottom: '8px' } }, x.villages.map(badgeOf)),
+            h('p', null, x.story),
+            h('p', { class: 'mergeq' }, icon('users', 16), x.question)))
+            : h('p', { class: 'muted small' }, '이번에는 없었어요.'));
+      })),
+      h('div', { class: 'row wrap', style: { marginTop: '14px' } },
+        h('span', { class: 'small muted' }, `${when(m.at)}에 만듦${m.model ? ` · ${m.model}` : ''}`),
+        data.aiReady ? h('button', { class: 'btn sm right', onclick: (e) => askMerge(e.currentTarget, true) }, icon('reset', 16), '다시 만들기') : null)]);
+  }
+  paintMerge();
+  inner.append(h('div', { class: 'card sect' }, h('h2', null, icon('city', 22), '다섯 마을이 하나의 도시가 된다면'), mergeBody));
 
   const grid = h('div', { class: 'citygrid' });
   for (const v of data.villages) {

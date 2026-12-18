@@ -3,7 +3,7 @@
 import { get, post, put, session } from '../api.js';
 import { h, clear, icon, toast, field, input, textarea, select, busy, confirmBox, ZONE_COLOR, villageMark } from '../ui.js';
 import { go } from '../nav.js';
-import { chosenOption, optionFacts, PROPS } from '../sim.js';
+import { chosenOption, optionFacts, PROPS, PLACES } from '../sim.js';
 
 const LOOKS = [['', '기본'], ['wheelchair', '휠체어 이용'], ['elder', '어르신'], ['parent', '아이와 함께'], ['worker', '현장 노동자'], ['shopkeeper', '가게 주인'], ['office', '직장인']];
 const STEPS = ['문제와 조건', '사업', '주민', '시험과 첫 편지'];
@@ -161,14 +161,16 @@ export async function mount(root, zoneArg) {
       valSel.addEventListener('change', () => { st.value = valSel.value; mark(); });
       const prop = select(p.prop || 'box', Object.entries(PROPS), { class: 'inp sm', style: { width: '136px' }, disabled: !editable() });
       prop.addEventListener('change', () => { p.prop = prop.value; mark(); });
+      const place = select(p.place || '', Object.entries(PLACES), { class: 'inp sm', style: { width: '128px' }, disabled: !editable() });
+      place.addEventListener('change', () => { p.place = place.value; mark(); });
       rows.append(h('div', { class: 'row' },
         sm(p, 'name', '예: 정류장에 의자 놓기', { style: { flex: '1.5' } }),
         h('div', { style: { flex: '1.1' } }, condSel), h('div', { style: { flex: '1' } }, valSel),
-        nin(p, 'cost', '', { min: 1, max: 100, style: { width: '80px' } }), prop, del(() => m.projects.splice(i, 1))));
+        nin(p, 'cost', '', { min: 1, max: 100, style: { width: '80px' } }), prop, place, del(() => m.projects.splice(i, 1))));
     });
-    return [sect('고칠 모둠이 고를 수 있는 사업', `사업 하나가 조건 하나를 새 값으로 바꿔요. 새 값은 앞 걸음의 "바뀔 수 있는 값"에 먼저 적어 둬요. 이 마을에서 쓸 수 있는 도토리는 ${v.limit}개예요.`,
+    return [sect('고칠 모둠이 고를 수 있는 사업', `사업 하나가 조건 하나를 새 값으로 바꿔요. 새 값은 앞 걸음의 "바뀔 수 있는 값"에 먼저 적어 둬요. 켰을 때 마을 어디에 세워질지도 마을 사정에 맞게 고를 수 있어요. 이 마을에서 쓸 수 있는 도토리는 ${v.limit}개예요.`,
       !m.conditions.length ? h('div', { class: 'note' }, '먼저 앞 걸음에서 마을의 조건을 만들어 주세요.') : null,
-      m.projects.length ? cols(['사업 이름', '1.5'], ['바꿀 조건', '1.1'], ['새 값', '1'], ['도토리', null, '80px'], ['마을에 세울 것', null, '136px']) : null,
+      m.projects.length ? cols(['사업 이름', '1.5'], ['바꿀 조건', '1.1'], ['새 값', '1'], ['도토리', null, '80px'], ['마을에 세울 것', null, '136px'], ['세울 자리', null, '128px']) : null,
       rows,
       addBtn('사업 추가', () => m.projects.push({ id: uid('p_'), name: '', cost: 5, prop: 'box', sets: [{ cond: m.conditions[0] ? m.conditions[0].id : '', value: '' }] })))];
   }

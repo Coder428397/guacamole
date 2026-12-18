@@ -6,10 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { ROOT, HOSTED, getDb, saveDb, resetDb, getSecrets, saveSecrets, logAi } from './store.js';
 import {
-  simulate, conditionState, fmtCondValue, validateVillage, solveStep, parseTime, TOPICS, ZONES, PROPS,
+  simulate, conditionState, fmtCondValue, validateVillage, solveStep, parseTime, TOPICS, ZONES, PROPS, PLACES,
 } from '../public/js/sim.js';
 import { blankVillage, emptySolve } from './seed.js';
-import { draftFirstLetter, residentsVisit, GuardError } from './agent.js';
+import { draftFirstLetter, residentsVisit, cityLetter, mergeCity, GuardError } from './agent.js';
 import { resolveConfig, callModel, listModels, maskKey, AiError, PROVIDERS, RETIRED_GITHUB } from './ai.js';
 import { PING } from './prompts.js';
 import { scanPrivacy, privacyMessage, checkText, allowedFromRuns, answerPhrases } from './guard.js';
@@ -140,7 +140,7 @@ function solverView(v, rel) {
     scene: v.topic, // 화면 배경을 고르는 데만 쓴다 (주제 이름은 화면에 적지 않는다)
     conditions: v.conditions.map((c) => ({ id: c.id, name: c.name, value: c.value, shown: fmtCondValue(c, c.value), kind: c.kind, time: !!c.time, note: c.note || '' })),
     projects: v.projects.map((p) => ({
-      id: p.id, name: p.name, cost: p.cost, prop: p.prop,
+      id: p.id, name: p.name, cost: p.cost, prop: p.prop, place: p.place || '',
       sets: (p.sets || []).map((x) => {
         const c = v.conditions.find((k) => k.id === x.cond);
         return { cond: x.cond, name: c ? c.name : x.cond, value: c ? fmtCondValue(c, x.value) : x.value };
@@ -155,6 +155,7 @@ function solverView(v, rel) {
       versions: { first: studentVersion(s.versions.first), final: studentVersion(s.versions.final) },
       aiRun: studentRun(s.aiRun, { goals: true }),
       complaint: studentComplaint(s.complaint),
+      cityLetter: s.cityLetter ? { text: s.cityLetter.text, at: s.cityLetter.at, source: s.cityLetter.source || 'teacher' } : null,
     },
     step: solveStep({ status: v.status, solve: { ...s, complaint: studentComplaint(s.complaint) } }),
   };
@@ -204,6 +205,7 @@ function sanitizeVillage(input, existing) {
     name: clean(p.name, 60),
     cost: toInt(p.cost, 1, 100, 1),
     prop: PROPS[p.prop] ? p.prop : 'box',
+    place: typeof p.place === 'string' && PLACES[p.place] ? p.place : '',
     sets: (Array.isArray(p.sets) ? p.sets : []).slice(0, 3).map((x) => {
       const c = condById.get(x.cond);
       if (!c) return null;
@@ -443,6 +445,26 @@ on('POST', '/api/village/:zone/visit', async (ctx) => {
   return { village: solverView(v, rel) };
 });
 
+// 시청 편지 한 통: 1차 수정본을 저장하면 AI가 실행 기록을 보고 질문 한 가지를 써서 바로 보낸다
+const writingCity = new Map();
+on('POST', '/api/village/:zone/city-auto', async (ctx) => {
+  const v = getVillage(ctx.params.zone);
+  const rel = requireSolver(v, ctx);
+  const s = v.solve;
+  if (!s.versions.first) throw bad('1차 수정본을 저장한 뒤에 시청 편지가 와요.', 409);
+  const key = [...s.versions.first.projects].sort().join(',');
+  // 선생님이 직접 쓴 편지나, 같은 1차 수정본을 보고 이미 보낸 편지는 그대로 둔다
+  const keep = s.cityLetter && ((s.cityLetter.source || 'teacher') === 'teacher' || s.cityLetter.forProjects === key);
+  if (!keep) {
+    if (!writingCity.has(v.zone)) writingCity.set(v.zone, cityLetter(v, s.versions.first.projects).finally(() => writingCity.delete(v.zone)));
+    const out = await writingCity.get(v.zone);
+    s.cityLetter = { scene: '', target: '', text: out.text, at: out.at, source: out.source, note: out.note, check: out.check, forProjects: key };
+    s.judgments.city = null;
+    saveDb();
+  }
+  return { village: solverView(v, rel) };
+});
+
 // 이상한 편지 신고
 on('POST', '/api/village/:zone/report', (ctx) => {
   const v = getVillage(ctx.params.zone);
@@ -538,12 +560,43 @@ on('POST', '/api/make/:zone/submit', (ctx) => {
   return { village: makerView(v), warnings: letterWarnings(v), issues: [] };
 });
 
+// ── 6차시: 다섯 마을이 하나의 도시가 된다면 (AI가 만드는 가상의 상황)
+/** 지금 다섯 마을의 모습을 한 줄로 줄인 것 — 달라지면 예전 이야기는 '예전 모습 기준'으로 표시한다 */
+function mergeState() {
+  const db = getDb();
+  const list = ZONES.map((z) => db.villages[z]).filter((v) => v.status === 'approved' && v.residents.length).map((v) => {
+    const f = v.solve.versions.final || v.solve.versions.first;
+    return { village: v, projects: f ? f.projects : [], cost: f ? f.cost : 0 };
+  });
+  const key = list.map((x) => `${x.village.zone}:${x.village.name}:${[...x.projects].sort().join(',')}`).join('|');
+  return { list, key, budget: { total: db.settings.budgetTotal, used: list.reduce((a, x) => a + x.cost, 0) } };
+}
+const mergeView = (m, key) => (m ? { items: m.items, at: m.at, model: m.model, stale: m.key !== key } : null);
+
+let merging = null;
+on('POST', '/api/city/merge', async (ctx) => {
+  const db = getDb();
+  if (!ctx.teacher && !db.settings.islandOpen) throw bad('섬 전체 탐구는 선생님이 열어 주면 볼 수 있어요.', 403);
+  const st = mergeState();
+  if (st.list.length < 2) throw bad('함께 읽을 마을이 두 곳 이상 있어야 해요.', 409);
+  // 같은 모습으로 이미 만든 이야기가 있으면 다시 만들지 않는다 (다시 만들기는 누르면 됨)
+  if (db.cityMerge && db.cityMerge.key === st.key && !ctx.body.again) return { merge: mergeView(db.cityMerge, st.key) };
+  if (!merging) merging = mergeCity(st.list, st.budget).finally(() => { merging = null; });
+  const out = await merging;
+  if (!out.ok) throw bad(out.message, 503);
+  db.cityMerge = { items: out.items, at: new Date().toISOString(), model: out.model, key: st.key };
+  saveDb();
+  return { merge: mergeView(db.cityMerge, st.key) };
+});
+
 // ── 6차시: 다섯 마을을 함께 읽기
 on('GET', '/api/city', (ctx) => {
   const db = getDb();
   if (!ctx.teacher && !db.settings.islandOpen) throw bad('섬 전체 탐구는 선생님이 열어 주면 볼 수 있어요.', 403);
   return {
     budgetTotal: db.settings.budgetTotal,
+    merge: mergeView(db.cityMerge, mergeState().key),
+    aiReady: aiStatus().ready,
     villages: ZONES.map((z) => {
       const v = db.villages[z];
       const f = v.solve.versions.final || v.solve.versions.first;
@@ -551,7 +604,7 @@ on('GET', '/api/city', (ctx) => {
       const before = studentRun(v.solve.initialRun || simulate(v, []));
       const stage = (key, name, ver) => (ver ? {
         key, name, cost: ver.cost, run: studentRun(ver.run),
-        projects: v.projects.filter((p) => ver.projects.includes(p.id)).map((p) => ({ id: p.id, name: p.name, cost: p.cost, prop: p.prop })),
+        projects: v.projects.filter((p) => ver.projects.includes(p.id)).map((p) => ({ id: p.id, name: p.name, cost: p.cost, prop: p.prop, place: p.place || '' })),
       } : null);
       return {
         zone: z, name: v.name, makerGroup: v.makerGroup, solverGroup: v.solverGroup,
@@ -659,7 +712,7 @@ on('POST', '/api/teacher/city-letter', (ctx) => {
   const text = clean(ctx.body.text, 500) || (scene && target ? `화면에서 ${withObj(scene)} 확인했어요. ${withObj(target)} 함께 살펴보면 어떤 점이 달라질까요?` : '');
   if (!text) throw bad('관찰한 장면과 함께 살펴볼 주민이나 조건을 적어 주세요.');
   if (!v.solve.versions.first) throw bad('이 모둠은 아직 1차 수정본을 저장하지 않았어요.', 409);
-  v.solve.cityLetter = { scene, target, text, at: new Date().toISOString() };
+  v.solve.cityLetter = { scene, target, text, at: new Date().toISOString(), source: 'teacher' };
   v.solve.judgments.city = null;
   saveDb();
   return teacherAll();
