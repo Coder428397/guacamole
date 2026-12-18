@@ -1,0 +1,102 @@
+{
+  "id": "sunja",
+  "order": 4,
+  "name": "들꽃마을",
+  "theme": "촌락의 쇠퇴",
+  "resident": {
+    "name": "순자",
+    "modifier": "손맛 좋은",
+    "goal": "애써 키운 상추를 버리지 않고 팔고 싶어요",
+    "profile": "이 마을에서 오래 농사를 지어 왔어요"
+  },
+  "neighbors": [
+    { "name": "영식", "profile": "마을 가게를 운영해요" },
+    { "name": "마을 어르신들", "profile": "마을 가게에서 장을 봐요" },
+    { "name": "이웃", "profile": "순자네 근처에 살아요" }
+  ],
+  "budget": 20,
+  "params": {
+    "harvests": [0, 3],
+    "boxes": 10,
+    "fresh": 2,
+    "coldFresh": 4,
+    "storeDays": [2],
+    "storeDaysMore": [0, 2, 4],
+    "storeCap": 5,
+    "marketDays": [1, 4],
+    "marketCap": 8,
+    "bus": 3,
+    "truck": 10,
+    "standCap": 1,
+    "wholesaleDay": 5,
+    "wholesaleCap": 6,
+    "harvestTime": 360,
+    "standTime": 420,
+    "storeTime": 540,
+    "marketTime": 600,
+    "wholesaleTime": 900,
+    "wiltTime": 1080,
+    "storeBefore": "매일",
+    "yearsAgo": 10,
+    "peopleBefore": 120,
+    "peopleNow": 45
+  },
+  "items": [
+    {
+      "id": "store-day",
+      "label": "마을 가게 여는 날 늘리기",
+      "cost": 6,
+      "kind": "operation",
+      "spot": "store",
+      "description": "영식의 마을 가게가 일주일에 문을 여는 날을 늘려요.",
+      "keywords": ["여는 날을 늘", "더 자주 열", "매일 열"]
+    },
+    {
+      "id": "shared-truck",
+      "label": "읍내 장터 공동 트럭",
+      "cost": 8,
+      "kind": "operation",
+      "spot": "store",
+      "description": "장날마다 마을 가게 앞에서 공동 트럭이 마을 농산물을 모아 읍내 장터로 실어 가요.",
+      "keywords": ["공동 트럭", "트럭"]
+    },
+    {
+      "id": "unmanned-stand",
+      "label": "집 앞 무인 판매대",
+      "cost": 4,
+      "kind": "facility",
+      "spot": "stand",
+      "description": "집 앞 길가에 지나가는 사람이 사 갈 수 있는 무인 판매대를 놓아요.",
+      "keywords": ["무인 판매대", "판매대"]
+    },
+    {
+      "id": "cold-storage",
+      "label": "마을 공동 저온 창고",
+      "cost": 10,
+      "kind": "facility",
+      "spot": "storage",
+      "description": "마을 창고를 저온 창고로 고치고 토요일마다 도매상이 들르게 해요.",
+      "keywords": ["저온 창고", "냉장"]
+    },
+    {
+      "id": "notice",
+      "label": "마을 게시판 알림",
+      "cost": 2,
+      "kind": "operation",
+      "spot": "notice",
+      "description": "마을 게시판에 상추를 파는 날을 붙여 알려요.",
+      "keywords": ["게시판", "알림판"]
+    }
+  ],
+  "teacher": {
+    "setting": "청년들이 도시로 이주한 뒤 장을 보러 오는 사람이 줄었다. 가게를 운영하는 영식과 농산물을 맡기는 순자의 거래 기록을 비교한다.",
+    "exampleLetter": "예전에는 아침마다 마을 가게에 채소를 맡겼어요. 이제는 수요일에만 문이 열려요. 월요일에 딴 상추를 어디에 가져다줄지 고민이에요.",
+    "checkPoint": "주민 수의 변화와 가게 운영일, 농산물 판매 기회가 어떻게 연결되는가?",
+    "helpSentence": "제가 딴 상추를 버리지 않게 도와주실 수 있을까요?",
+    "source": "최종본 13~14쪽(설정·예시 편지). 상자 수·요일·주민 수·도토리는 수업용 가상 값"
+  },
+  "banned": {
+    "first": ["들꽃", "촌락", "쇠퇴", "인구 감소", "인구가 줄", "고령화", "이촌향도", "과소화"],
+    "resident": ["들꽃", "촌락", "쇠퇴"]
+  }
+}

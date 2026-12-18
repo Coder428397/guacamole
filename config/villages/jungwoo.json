@@ -1,0 +1,95 @@
+{
+  "id": "jungwoo",
+  "order": 3,
+  "name": "솔빛마을",
+  "theme": "노동 문제",
+  "resident": {
+    "name": "정우",
+    "modifier": "성실한",
+    "goal": "납품 시각에 맞춰 일을 마치고 다치지 않고 퇴근하고 싶어요",
+    "profile": "아파트 공사 현장에서 자재와 장비를 정리해요"
+  },
+  "neighbors": [
+    { "name": "태식", "profile": "위층에서 일하는 동료" },
+    { "name": "운송 기사", "profile": "정리한 자재를 트럭에 실어 가요" }
+  ],
+  "budget": 20,
+  "params": {
+    "blocks": [[480, 540], [540, 720], [780, 900], [900, 1020]],
+    "sortHours": 3,
+    "equipHours": 2,
+    "delivery": 900,
+    "upper": [[540, 720], [780, 900]],
+    "splitUpper": [[780, 1080]],
+    "workEnd": 1020,
+    "lunch": [720, 780],
+    "remainingDays": 30
+  },
+  "items": [
+    {
+      "id": "net",
+      "label": "건물 아래 낙하물 방지망",
+      "cost": 8,
+      "kind": "facility",
+      "spot": "site-below",
+      "description": "건물 아래 자재 구역 위에 떨어지는 물건을 받아 내는 그물망을 쳐요.",
+      "keywords": ["방지망", "그물망"]
+    },
+    {
+      "id": "zone-control",
+      "label": "위층 작업 중 아래 구역 출입 통제",
+      "cost": 3,
+      "kind": "operation",
+      "spot": "site-below",
+      "description": "위층에서 작업하는 동안에는 건물 아래 자재 구역에 들어가지 못하게 해요.",
+      "keywords": ["출입 통제", "출입을 막", "못 들어가게"]
+    },
+    {
+      "id": "split-hours",
+      "label": "위층 작업 시간 옮기기",
+      "cost": 4,
+      "kind": "operation",
+      "spot": "upper",
+      "description": "오전과 오후로 나뉜 위층 작업을 오후에 한 번에 몰아서 해요.",
+      "keywords": ["작업 시간을 나누", "시간을 옮기", "작업 시간을 바꾸"]
+    },
+    {
+      "id": "safety-officer",
+      "label": "안전 관리자 배치",
+      "cost": 6,
+      "kind": "operation",
+      "spot": "gate",
+      "description": "안전 관리자가 위층 작업과 건물 아래 작업의 순서를 맞춰요.",
+      "keywords": ["안전 관리자", "관리자"]
+    },
+    {
+      "id": "helmet-check",
+      "label": "출근할 때 안전모·안전화 점검",
+      "cost": 2,
+      "kind": "operation",
+      "spot": "gate",
+      "description": "현장 입구에서 출근할 때마다 안전모와 안전화를 점검해요.",
+      "keywords": ["안전모", "안전화"]
+    },
+    {
+      "id": "rest-area",
+      "label": "그늘진 쉬는 곳",
+      "cost": 5,
+      "kind": "facility",
+      "spot": "rest",
+      "description": "장비 마당 한쪽에 그늘과 의자가 있는 쉬는 곳을 만들어요.",
+      "keywords": ["쉬는 곳", "휴게"]
+    }
+  ],
+  "teacher": {
+    "setting": "도시 개발로 아파트와 상업시설 건설이 증가하면서 공사 기간을 단축하기 위해 여러 작업이 동시에 진행되고 있다. 그러나 안전시설과 작업 환경이 충분히 갖추어지지 않아 건설 노동자들이 다치는 사고가 반복되고 있다.",
+    "exampleLetter": "어제는 건물 아래에서 자재를 정리하고 있었어요. 위층에서 작업하는 소리가 들리더니 제가 조금 전까지 서 있던 자리에 쇠붙이 하나가 떨어졌어요. 다행히 다치지는 않았지만, 오늘도 같은 곳에서 일해야 한다고 생각하니 가족들 얼굴이 자꾸 떠올라요.",
+    "checkPoint": "공사 현장에서 사고가 반복되는 원인은 무엇인가? 한정된 예산으로 건설 노동자의 안전을 확보하려면 어떤 시설과 작업 환경을 우선적으로 개선해야 하는가?",
+    "helpSentence": "제가 마음 놓고 일할 수 있게 도와주세요.",
+    "source": "최종본 13쪽(설정·예시 편지). 근무표·작업 시간·도토리는 수업용 가상 값"
+  },
+  "banned": {
+    "first": ["솔빛", "산업 재해", "산재", "재해", "노동", "안전시설", "안전 관리"],
+    "resident": ["솔빛", "노동 문제", "산업 재해", "산재"]
+  }
+}

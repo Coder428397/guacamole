@@ -1,0 +1,96 @@
+{
+  "id": "haru",
+  "order": 1,
+  "name": "나루마을",
+  "theme": "주택 및 교통 문제",
+  "resident": {
+    "name": "하루",
+    "modifier": "부지런한",
+    "goal": "수업 시작 전에 학교에 도착하고 싶어요",
+    "profile": "휠체어를 타고 다녀요 · 얼마 전 이 마을 주택가로 이사 왔어요"
+  },
+  "neighbors": [
+    { "name": "명자", "profile": "같은 단지에 살아요 · 오래 서 있기 어려워요" },
+    { "name": "버스 승객", "profile": "같은 정류장에서 버스를 타요" }
+  ],
+  "budget": 20,
+  "params": {
+    "depart": 530,
+    "speed": 50,
+    "eastDistance": 250,
+    "westDistance": 850,
+    "bus": 540,
+    "busLater": 550,
+    "nextBus": 560,
+    "ride": 20,
+    "classStart": 570,
+    "myeongjaArrive": 536
+  },
+  "items": [
+    {
+      "id": "bench",
+      "label": "정류장 의자",
+      "cost": 6,
+      "kind": "facility",
+      "spot": "stop",
+      "description": "버스 정류장에 앉아서 기다릴 수 있는 의자를 놓아요.",
+      "keywords": ["의자", "벤치"]
+    },
+    {
+      "id": "ramp-east",
+      "label": "동쪽 입구 계단 옆 경사로",
+      "cost": 14,
+      "kind": "facility",
+      "spot": "east-gate",
+      "description": "동쪽 입구 계단 옆에 경사로를 놓아요.",
+      "keywords": ["계단 옆 경사로", "동쪽 경사로", "경사로를 놓", "경사로가 있으면"]
+    },
+    {
+      "id": "bus-later",
+      "label": "9시 버스 출발 늦추기",
+      "cost": 4,
+      "kind": "operation",
+      "spot": "stop",
+      "description": "9시에 떠나는 버스를 10분 늦게 출발하게 해요.",
+      "keywords": ["늦게 출발", "출발 시각을 늦", "버스 시간을 바꾸"]
+    },
+    {
+      "id": "handrail",
+      "label": "서쪽 경사로 난간",
+      "cost": 3,
+      "kind": "facility",
+      "spot": "west-gate",
+      "description": "서쪽 입구 경사로에 잡고 갈 수 있는 난간을 달아요.",
+      "keywords": ["난간"]
+    },
+    {
+      "id": "sign",
+      "label": "버스 도착 안내판",
+      "cost": 2,
+      "kind": "facility",
+      "spot": "stop",
+      "description": "정류장에 버스가 언제 오는지 알려 주는 안내판을 달아요.",
+      "keywords": ["안내판", "도착 안내"]
+    },
+    {
+      "id": "shelter",
+      "label": "정류장 지붕",
+      "cost": 5,
+      "kind": "facility",
+      "spot": "stop",
+      "description": "정류장에 비와 햇볕을 가리는 지붕을 씌워요.",
+      "keywords": ["지붕", "비 가림"]
+    }
+  ],
+  "teacher": {
+    "setting": "역 근처 임차료가 올라 외곽 주택으로 이사한 하루는 휠체어를 이용한다. 새 주택가에서 정류장으로 가는 두 길의 거리와 입구 모양이 다르다.",
+    "exampleLetter": "이사 오기 전처럼 아침 수업에 가고 싶어요. 집에서 정류장 표지판이 보이는데도 친구가 먼저 도착해서 한참 기다려 줘요. 저는 늘 단지 뒤쪽을 지나가요.",
+    "checkPoint": "집의 위치와 이용할 수 있는 길에 따라 같은 버스를 탈 수 있는지 달라지는가?",
+    "helpSentence": "제가 아침마다 버스를 탈 수 있게 도와주실 수 있을까요?",
+    "source": "최종본 13쪽(설정·예시 편지), 15쪽(거리·시각·도토리)"
+  },
+  "banned": {
+    "first": ["나루", "교통", "이동권", "접근성", "임차료", "임대료", "집값", "주택 문제"],
+    "resident": ["나루", "주택 및 교통", "교통 문제", "이동권"]
+  }
+}

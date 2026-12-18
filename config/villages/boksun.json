@@ -1,0 +1,110 @@
+{
+  "id": "boksun",
+  "order": 5,
+  "name": "별빛마을",
+  "theme": "타인에 대한 무관심과 이기주의",
+  "resident": {
+    "name": "복순",
+    "modifier": "꽃을 좋아하는",
+    "goal": "저녁에 누군가와 이야기를 나누며 지내고 싶어요",
+    "profile": "혼자 살아요 · 무릎이 아파 멀리 걷기 어려워요"
+  },
+  "neighbors": [
+    { "name": "미숙", "profile": "이웃 · 저녁에 산책해요" },
+    { "name": "지훈", "profile": "이웃 · 직장에 다녀요" },
+    { "name": "안부 도우미", "profile": "동네를 돌며 어르신 집에 들러요" }
+  ],
+  "budget": 20,
+  "params": {
+    "days": [0, 1, 2, 3, 4],
+    "start": 1020,
+    "dinner": 1080,
+    "walk": 300,
+    "seniorDistance": 900,
+    "seniorClose": 1080,
+    "near": 50,
+    "shelterDays": [1, 3],
+    "shelterOpen": 1020,
+    "shelterClose": 1140,
+    "shelterLate": 1260,
+    "misookWalk": [0, 2],
+    "jihoonDays": [0, 2, 4],
+    "jihoonFree": 1140,
+    "visitDays": [1, 3],
+    "visitTime": 1050,
+    "shuttleDays": [0, 2, 4],
+    "shuttleTime": 1020,
+    "yearsAgo": 10,
+    "singleBefore": 40,
+    "singleNow": 95
+  },
+  "items": [
+    {
+      "id": "shelter",
+      "label": "함께 밥을 먹는 마을 쉼터",
+      "cost": 10,
+      "kind": "facility",
+      "spot": "shelter",
+      "description": "집 근처 빈 건물을 고쳐 이웃이 함께 밥을 지어 먹을 수 있는 쉼터로 만들어요. 일주일에 이틀 저녁에 열어요.",
+      "keywords": ["쉼터", "공유 부엌", "함께 밥을 먹을 곳"]
+    },
+    {
+      "id": "hours-late",
+      "label": "쉼터 늦게까지 열기",
+      "cost": 2,
+      "kind": "operation",
+      "spot": "shelter",
+      "description": "쉼터를 저녁 늦게까지 열어 일을 마친 이웃도 들를 수 있게 해요.",
+      "keywords": ["늦게까지 열"],
+      "requires": ["shelter"]
+    },
+    {
+      "id": "cleanup",
+      "label": "이웃 정리 당번",
+      "cost": 2,
+      "kind": "operation",
+      "spot": "shelter",
+      "description": "이웃이 돌아가며 정리를 맡아 쉼터를 평일 저녁마다 열어요.",
+      "keywords": ["당번"],
+      "requires": ["shelter"]
+    },
+    {
+      "id": "visit",
+      "label": "안부 도우미 방문",
+      "cost": 6,
+      "kind": "operation",
+      "spot": "home",
+      "description": "안부 도우미가 일주일에 두 번 저녁에 혼자 사는 어르신 집에 들러요.",
+      "keywords": ["안부 도우미", "안부 방문"]
+    },
+    {
+      "id": "bench",
+      "label": "골목 의자와 작은 정자",
+      "cost": 4,
+      "kind": "facility",
+      "spot": "bench",
+      "description": "골목 모퉁이에 앉아 쉴 수 있는 의자와 작은 정자를 놓아요.",
+      "keywords": ["정자", "의자"]
+    },
+    {
+      "id": "shuttle",
+      "label": "경로당 셔틀",
+      "cost": 8,
+      "kind": "operation",
+      "spot": "shuttle-stop",
+      "description": "일주일에 세 번 저녁에 큰길 정류장에서 경로당까지 셔틀이 다녀요.",
+      "keywords": ["셔틀"]
+    }
+  ],
+  "teacher": {
+    "setting": "도시화로 인해 1인 가구가 증가하고 이웃 간의 교류가 줄어들면서 홀로 생활하는 노인들의 사회적 고립 문제가 나타나고 있다. 마을에는 노인들이 함께 시간을 보내거나 일상생활에 필요한 도움을 받을 수 있는 시설이 부족하다.",
+    "exampleLetter": "예전에는 이웃들과 함께 밥도 먹고 이런저런 이야기를 나누곤 했어요. 요즘은 집에 혼자 있는 시간이 많아졌어요. 지난주에는 며칠 동안 아무와도 이야기를 나누지 못했어요. 가끔은 저녁을 먹으며 오늘 하루가 어땠는지 물어봐 주는 사람이 있었으면 좋겠어요.",
+    "checkPoint": "독거노인들이 지역사회에서 고립되는 원인은 무엇인가? 한정된 예산으로 독거노인들의 외로움을 줄이고 이웃 간의 교류를 활성화하기 위해 어떤 시설을 마련하고 어떻게 운영해야 하는가?",
+    "helpSentence": "저녁에 이야기를 나눌 사람이 생기게 도와주실 수 있을까요?",
+    "source": "최종본 14쪽(설정·예시 편지). 거리·요일·가구 수·도토리는 수업용 가상 값"
+  },
+  "banned": {
+    "first": ["별빛", "고립", "독거", "무관심", "이기주의", "고독사", "1인 가구"],
+    "resident": ["별빛", "고립", "무관심", "이기주의"]
+  }
+}

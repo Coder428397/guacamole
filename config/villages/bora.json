@@ -1,0 +1,103 @@
+{
+  "id": "bora",
+  "order": 2,
+  "name": "버들마을",
+  "theme": "환경 문제",
+  "resident": {
+    "name": "보라",
+    "modifier": "다정한",
+    "goal": "퇴근 후 아이와 바깥에서 30분 넘게 놀고 싶어요",
+    "profile": "평일 저녁마다 아이와 함께 밖에 나가요"
+  },
+  "neighbors": [
+    { "name": "민수", "profile": "이웃 · 마을 공장에서 일해요" },
+    { "name": "체육관 관리인", "profile": "학교 체육관을 관리해요" },
+    { "name": "동네 아이들", "profile": "운동장에서 놀아요" }
+  ],
+  "budget": 20,
+  "params": {
+    "days": [0, 1, 2, 3, 4],
+    "playground": [95, 88, 62, 102, 91],
+    "park": [48, 45, 38, 55, 50],
+    "bad": 81,
+    "fair": 31,
+    "start": 1140,
+    "minutes": 60,
+    "parkWalk": 25,
+    "bridgeWalk": 8,
+    "minPlay": 30,
+    "bufferRate": 0.85,
+    "factoryCut": 20,
+    "dustCut": 15,
+    "factoryEnd": 1200,
+    "factoryCutEnd": 1080,
+    "factoryCutStart": 360
+  },
+  "items": [
+    {
+      "id": "buffer",
+      "label": "공장과 운동장 사이 나무 심기",
+      "cost": 8,
+      "kind": "facility",
+      "spot": "factory",
+      "description": "공장과 운동장 사이에 나무를 촘촘히 심어 띠 모양의 숲을 만들어요.",
+      "keywords": ["완충 녹지", "나무를 심", "숲을 만들"]
+    },
+    {
+      "id": "factory-hours",
+      "label": "공장 저녁 가동 시간 조정",
+      "cost": 6,
+      "kind": "operation",
+      "spot": "factory",
+      "description": "공장이 저녁 늦게까지 하던 가동을 더 일찍 마치게 해요.",
+      "keywords": ["가동 시간", "가동을 줄", "가동을 멈", "일찍 문을 닫"]
+    },
+    {
+      "id": "footbridge",
+      "label": "강을 건너는 보행교",
+      "cost": 12,
+      "kind": "facility",
+      "spot": "footbridge",
+      "description": "운동장 옆 강가에서 강 건너 공원으로 바로 건너가는 보행교를 놓아요.",
+      "keywords": ["보행교", "다리를 놓", "다리가 있으면"]
+    },
+    {
+      "id": "gym",
+      "label": "실내 체육관 저녁 개방",
+      "cost": 5,
+      "kind": "operation",
+      "spot": "gym",
+      "description": "학교 실내 체육관을 평일 저녁에 두 시간 열어요.",
+      "keywords": ["체육관"]
+    },
+    {
+      "id": "dust",
+      "label": "공장 먼지 거름 설비 지원",
+      "cost": 10,
+      "kind": "facility",
+      "spot": "factory",
+      "description": "공장 굴뚝에 먼지를 거르는 설비를 달 수 있게 지원해요.",
+      "keywords": ["먼지를 거르", "집진", "거름 설비"]
+    },
+    {
+      "id": "sign-park",
+      "label": "전광판에 강 건너 공원 값 함께 보여 주기",
+      "cost": 3,
+      "kind": "operation",
+      "spot": "playground",
+      "description": "운동장 입구 전광판에 강 건너 공원의 측정값도 함께 보여 줘요.",
+      "keywords": ["공원 값", "공원 측정값"]
+    }
+  ],
+  "teacher": {
+    "setting": "공장과 주택이 가까워진 마을에서 보라는 퇴근 후 아이와 운동장에 간다. 운동장과 강 건너 공원의 같은 시간대 대기 측정 기록을 비교할 수 있다.",
+    "exampleLetter": "저녁마다 아이와 공을 들고 나가요. 이번 주에는 운동장 입구 전광판을 보고 그냥 돌아온 날이 많았어요. 강 건너에 사는 동생은 그날도 아이랑 놀았다더군요.",
+    "checkPoint": "두 곳의 측정 기록과 이용 시간은 어떻게 다른가? 추가로 조사할 원인은 무엇인가?",
+    "helpSentence": "아이와 저녁에 마음 놓고 놀 수 있게 도와주실 수 있나요?",
+    "source": "최종본 13쪽(설정·예시 편지). 측정값·거리·도토리는 수업용 가상 값"
+  },
+  "banned": {
+    "first": ["버들", "오염", "대기", "미세먼지", "공해", "환경", "배출", "매연"],
+    "resident": ["버들", "환경 문제", "오염"]
+  }
+}
