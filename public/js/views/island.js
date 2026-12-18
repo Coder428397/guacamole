@@ -23,7 +23,7 @@ export async function mount(root) {
 
   const teacher = session.role === 'teacher';
   const byZone = () => Object.fromEntries(state.villages.map((v) => [v.zone, v]));
-  const canWatch = (v) => v.open && v.status === 'approved' && (state.settings.showOpen || state.settings.islandOpen);
+  const canWatch = (v) => v.status === 'approved';   // 검토를 마친 마을은 누구나 들어가 구경할 수 있다
 
   // ── 마을 이름표: 이름 하나, 우리 모둠과 관계가 있으면 한마디
   function buildChips() {
@@ -71,10 +71,10 @@ export async function mount(root) {
     } else if (v.rel === 'maker') {
       add(card, [line('우리 모둠이 만든 마을이에요'), line(statusText(v)),
         h('button', { class: 'btn teal block', onclick: () => go('#/make') }, '마을 만들기 화면 열기 →'),
-        canWatch(v) ? enterBtn('고쳐진 마을 구경하기', '') : null]);
+        canWatch(v) ? h('button', { class: 'btn block', onclick: () => go(`#/village/${zone}`) }, '마을 화면 구경하기') : null]);
     } else {
       add(card, [line(`${v.makerGroup}모둠이 만들고 ${v.solverGroup}모둠이 고쳐요`),
-        v.open && v.status === 'approved' ? enterBtn('구경하러 들어가기 →', '') : line('시연 시간에 열려요')]);
+        canWatch(v) ? enterBtn('구경하러 들어가기 →', '') : line('아직 준비 중인 마을이에요')]);
     }
     card.classList.remove('hidden');
     placeCard();
@@ -101,9 +101,9 @@ export async function mount(root) {
   function enter(zone) {
     const v = byZone()[zone];
     if (teacher) return go(v.status === 'approved' ? `#/village/${zone}` : '#/teacher');
-    if (v.rel === 'maker' && !canWatch(v)) return go('#/make');
+    // 우리가 만든 마을: 만들기 화면과 마을 화면 가운데 고를 수 있게 카드를 띄운다
+    if (v.rel === 'maker') { if (!canWatch(v)) return go('#/make'); select(zone); return; }
     if (v.status !== 'approved') { select(zone); return toast('아직 선생님 검토가 끝나지 않은 마을이에요.'); }
-    if (v.rel === 'other' && !v.open) { select(zone); return toast('다른 모둠의 마을은 시연 시간에 열려요.'); }
     go(`#/village/${zone}`);
   }
 

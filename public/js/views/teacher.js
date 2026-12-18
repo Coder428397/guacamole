@@ -134,8 +134,7 @@ export async function mount(root) {
 
     wrap.append(h('div', { class: 'card sect' }, h('h2', null, '수업 열기'),
       h('div', { class: 'stack' },
-        h('label', { class: 'row' }, toggle(data.settings.showOpen, (val) => act('/api/teacher/settings', { showOpen: val }, val ? '다른 모둠의 마을을 볼 수 있게 열었어요.' : '닫았어요.')),
-          h('span', null, h('b', null, '시연 열기'), ' — 다른 모둠이 고친 마을을 구경할 수 있어요 (5차시)')),
+        h('p', { class: 'muted' }, '검토를 마친 마을은 어느 모둠이든 들어가 구경할 수 있어요. 고치거나 저장하는 것은 그 마을을 맡은 모둠만 할 수 있어요.'),
         h('label', { class: 'row' }, toggle(data.settings.islandOpen, (val) => act('/api/teacher/settings', { islandOpen: val }, val ? '섬 전체 탐구를 열었어요.' : '닫았어요.')),
           h('span', null, h('b', null, '섬 전체 탐구 열기'), ' — 다섯 마을을 한 화면에 모아 함께 읽어요 (6차시)'),
           data.settings.islandOpen ? h('button', { class: 'btn sm right', onclick: () => go('#/city') }, '함께 읽기 →') : null))));

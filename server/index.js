@@ -114,7 +114,7 @@ function teacherTodo(v) {
 function summary(v, ctx) {
   const rel = relation(v, ctx);
   const settings = getDb().settings;
-  const open = rel !== 'other' || settings.showOpen || settings.islandOpen;
+  const open = v.status === 'approved' || rel !== 'other';   // 검토를 마친 마을은 어느 모둠이든 들어가 구경할 수 있다
   return {
     zone: v.zone, makerGroup: v.makerGroup, solverGroup: v.solverGroup, status: v.status, rel,
     name: v.status === 'approved' || rel === 'maker' || rel === 'teacher' ? v.name : '',
@@ -300,16 +300,14 @@ on('GET', '/api/state', (ctx) => {
 on('GET', '/api/village/:zone', (ctx) => {
   const v = getVillage(ctx.params.zone);
   const rel = relation(v, ctx);
-  const settings = getDb().settings;
   if (rel === 'teacher') return { village: solverView(v, 'teacher'), full: v };
   if (v.status !== 'approved') {
     if (rel === 'maker') return { village: null, reason: '아직 교사 검토 전이에요. 마을 만들기 화면에서 마을을 만들어 제출해 주세요.' };
     throw bad('이 마을은 아직 교사 검토가 끝나지 않았어요.', 403);
   }
   if (rel === 'solver') return { village: solverView(v, 'solver') };
-  if (settings.showOpen || settings.islandOpen) return { village: solverView(v, 'viewer') };
-  if (rel === 'maker') throw bad('우리 모둠이 만든 마을은 다른 모둠이 고치는 중이에요. 시연 시간에 열려요.', 403);
-  throw bad('다른 모둠의 마을은 시연 시간에 열려요.', 403);
+  // 다른 모둠의 마을도 구경할 수 있다 (고치거나 저장하는 것은 맡은 모둠만)
+  return { village: solverView(v, 'viewer') };
 });
 
 function requireSolver(v, ctx) {
@@ -351,8 +349,8 @@ on('POST', '/api/village/:zone/run', (ctx) => {
     }
     return { run: rel === 'teacher' ? run : studentRun(run), cost: state.cost, limit: v.limit };
   }
-  const settings = getDb().settings;
-  if (v.status === 'approved' && (settings.showOpen || settings.islandOpen)) {
+  // 구경하는 모둠: 저장 없이 실행만 해 볼 수 있다
+  if (v.status === 'approved') {
     return { run: studentRun({ ...simulate(v, projects), at: new Date().toISOString() }), cost: state.cost, limit: v.limit };
   }
   throw bad('이 마을을 맡은 모둠만 실행할 수 있어요.', 403);
