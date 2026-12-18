@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>모퉁이 우체국 · 우리 마을</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/privacy.js"></script>
+  <script defer src="/common.js"></script>
+  <script defer src="/student.js"></script>
+</head>
+<body>
+  <header><strong class="brand">모퉁이 우체국</strong><span id="badge">정보 × 통합사회</span></header>
+  <main>
+    <section id="welcome" class="paper">
+      <img src="/town.svg" width="340" alt="">
+      <small>우리 마을에 온 편지</small>
+      <h1>어떤 하루를 보내고 있나요?</h1>
+      <p>마을을 살펴보고, 주민의 이야기에 귀 기울여 보세요.</p>
+      <form id="enter" class="row" autocomplete="off">
+        <label>모둠 번호 <input id="group" inputmode="numeric" placeholder="1~99" required></label>
+        <button>마을 열기 →</button>
+      </form>
+      <small>이름이나 연락처는 적지 마세요.</small>
+    </section>
+    <div id="desk" hidden>
+      <div class="row spread">
+        <h1 id="town"></h1>
+        <button class="quiet" id="leave">모둠 바꾸기</button>
+      </div>
+      <p id="goal"></p>
+      <div class="grid">
+        <section class="paper" id="conditions"></section>
+        <section class="paper" id="plan">
+          <h2>마을 수정안</h2>
+          <small>장소마다 한 가지씩 고를 수 있어요. 선택을 다시 누르면 취소돼요.</small>
+          <div id="options"></div>
+          <p id="cost" role="status"></p>
+          <button id="submit" disabled>수정안 보내기</button>
+        </section>
+      </div>
+      <section id="mail">
+        <h2>편지함</h2>
+        <div id="inbox"></div>
+      </section>
+    </div>
+  </main>
+  <div id="notice" role="alert"></div>
+</body>
+</html>

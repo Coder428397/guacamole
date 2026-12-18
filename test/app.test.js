@@ -1,0 +1,74 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { tmpdir } = require('node:os');
+const { once } = require('node:events');
+const { createApp } = require('../server');
+const { configuredModel } = require('../letters');
+const { privacyWarning } = require('../public/privacy');
+
+async function setup(t, options = {}) {
+  const directory = fs.mkdtempSync(path.join(tmpdir(), 'village-test-'));
+  const server = createApp({ directory, ...options }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    fs.rmSync(directory, { recursive: true });
+  });
+  const url = `http://127.0.0.1:${server.address().port}`;
+  async function post(route, data, expected = 200, headers = {}) {
+    const res = await fetch(`${url}/api/${route}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(data)
+    });
+    const body = await res.json();
+    assert.equal(res.status, expected, JSON.stringify(body));
+    return body;
+  }
+  return { post, directory, url };
+}
+
+const first = { group: 1, plan: ['walk', 'shade'], revision: 0 };
+const personal = ['010-0000-0000', 'test@example.org', '000101-3000000', '가상시 예시로 10-3', '예시동 12번지'];
+
+test('예산 초과와 충돌을 거절하고 같은 모둠에만 네 통을 보존', async t => {
+  const { post, url } = await setup(t);
+  for (const plan of [[], ['walk', 'shuttle'], ['walk', 'unload'], ['light']]) {
+    await post('submit', { ...first, plan }, 400);
+  }
+  const result = await post('submit', first);
+  assert.equal(result.rounds[0].letters.length, 4);
+  assert.match(result.rounds[0].letters[0].body, /차가 쉬면/);
+  assert.deepEqual(await post('group', { group: 1 }), result);
+  assert.deepEqual((await post('group', { group: 2 })).rounds, []);
+  assert.doesNotMatch(JSON.stringify(result), /hiddenProblem|clues|discussionQuestion/);
+  for (const file of ['config/private/teacher.json', 'data/1.json', '.env']) {
+    assert.equal((await fetch(`${url}/${file}`)).status, 404);
+  }
+});
+
+test('개인정보는 파일 작성과 모델 요청 전에 거부', async t => {
+  let sent = 0;
+  const { post, directory } = await setup(t, { model: () => sent++ });
+  for (const text of personal) {
+    assert.equal((await post('submit', { ...first, text }, 400)).error, privacyWarning);
+  }
+  assert.deepEqual(fs.readdirSync(directory), []);
+  assert.equal(sent, 0);
+});
+
+test('무료 모델을 명시적으로 켠 경우에만 요청하고 끊기면 예시로 전환', async t => {
+  const env = { LLM_URL: 'https://example.invalid/chat', LLM_MODEL: 'fake', LLM_API_KEY: 'test' };
+  assert.equal(configuredModel(env), null);
+  const requests = [];
+  const model = configuredModel({ ...env, ENABLE_FREE_LLM: 'true' }, async (_url, options) => {
+    requests.push(options.body);
+    if (requests.length > 1) throw new Error('offline');
+    return Response.json({ choices: [{ message: { content: '저는 아이와 골목을 걸을 때 차가 걱정돼요. 차가 쉬면 마음 놓고 걷고 싶어요.' } }] });
+  });
+  const { post } = await setup(t, { model });
+  const { rounds } = await post('submit', first);
+  assert.equal(rounds[0].letters.filter(l => l.example).length, 3);
+  assert.doesNotMatch(requests.join(''), /hiddenProblem|discussionQuestion|"group"/);
+});
