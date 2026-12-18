@@ -35,6 +35,7 @@ const ICONS = {
   acorn: '<path d="M6 10.500c0 5 2.600 8.500 6 9.500 3.400-1 6-4.500 6-9.500z" fill="currentColor" stroke="none"/><path d="M4.500 10.500c0-3.300 3.300-5.500 7.500-5.500s7.500 2.200 7.500 5.500z" fill="#b98352" stroke="none"/><path d="M12 5V3" stroke="#8a6238"/>',
   robot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.500M9 13v1.500M15 13v1.500"/><circle cx="12" cy="3.800" r="1" fill="currentColor"/>',
   compare: '<rect x="3.500" y="5" width="7" height="14" rx="1.500"/><rect x="13.500" y="5" width="7" height="14" rx="1.500"/>',
+  reset: '<path d="M5.500 12a6.500 6.500 0 1 0 2.200-4.900"/><path d="M5 4.500V8.500h4"/>',
 };
 
 export function icon(name, size = 20, strokeWidth = 2.2) {
@@ -184,6 +185,9 @@ export function josa(word, withBatchim, without) {
 }
 
 export const DECISION = { accept: '수용', partial: '일부 수용 (조정)', reject: '거부' };
+
+/** 교사가 그 마을에서 지금 할 일 (서버의 teacherTodo와 짝) */
+export const TODO_TEXT = { review: '검토를 기다려요', confirm: '문제 확인을 요청했어요', letter: '시청 편지를 쓸 차례예요', fallback: '대체 편지를 확인해 주세요' };
 
 export function when(iso) {
   if (!iso) return '';

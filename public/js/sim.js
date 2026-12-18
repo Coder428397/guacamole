@@ -311,7 +311,20 @@ export function deadlineText(opt, runResident) {
 }
 
 /** 해결 모둠이 지금 어느 단계인지 (학생 화면의 '지금 할 일'과 교사 화면의 진행표가 같이 쓴다) */
+/** 화면 아래 띠에 보이는 다섯 큰 단계 */
+export const PHASES = ['첫 편지', '문제 찾기', '1차 수정본', '두 편지 판단', '최종본'];
+const PHASE_OF = {
+  wait: 0, letter: 1, run: 2, problem: 2, waitTeacher: 2, recheck: 2, first: 3,
+  visit: 4, waitLetter: 4, judgeComplaint: 4, waitCity: 4, judgeCity: 4, final: 5, done: 6,
+};
+
+/** 해결 모둠이 지금 어디에 있는지. phase는 다섯 큰 단계 가운데 몇 번째인지(끝났으면 6). */
 export function solveStep(v) {
+  const st = solveStepKey(v);
+  return { ...st, phase: PHASE_OF[st.key] };
+}
+
+function solveStepKey(v) {
   if (!v || v.status !== 'approved') return { n: 0, key: 'wait', label: '마을 준비 중' };
   const s = v.solve || {};
   const p = s.problem || {};
@@ -324,7 +337,7 @@ export function solveStep(v) {
   }
   if (p.status === 'requested') return { n: 4, key: 'waitTeacher', label: '교사 확인 기다리는 중' };
   if (p.status === 'recheck') return { n: 4, key: 'recheck', label: '다시 살펴보기' };
-  if (!ver.first) return { n: 5, key: 'first', label: '두 대안 비교하고 1차 수정' };
+  if (!ver.first) return { n: 5, key: 'first', label: '마을 고치고 1차 수정본 저장' };
   if (!s.complaint) return { n: 6, key: 'visit', label: 'AI 주민의 이용 결과 듣기' };
   if (s.complaint.pending) return { n: 6, key: 'waitLetter', label: '교사가 대체 편지 확인하는 중' };
   if (!j.complaint) return { n: 7, key: 'judgeComplaint', label: '주민 편지 판단하기' };

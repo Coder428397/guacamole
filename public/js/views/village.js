@@ -1,29 +1,38 @@
-// 마을 화면 (목업 2·3번) — 우체통, 아래 띠, 지금 할 일
-import { get, post, session } from '../api.js';
-import { h, clear, icon, toast, modal, ZONE_COLOR, villageName, villageMark } from '../ui.js';
+// 마을 화면 (목업 2·3번) — 우체통과 아래 띠(지금 할 일 한 문장 + 다섯 단계)
+import { get, post } from '../api.js';
+import { h, add, clear, icon, toast, modal, ZONE_COLOR, villageName, villageMark } from '../ui.js';
 import { go } from '../nav.js';
 import { VillageScene } from '../scene/village.js';
-import { chosenOption, optionFacts } from '../sim.js';
+import { chosenOption, PHASES } from '../sim.js';
 import { openPaper, renderRight } from './village-letter.js';
 import { renderWork, openConditions, openCompare } from './village-work.js';
-import { openSheet } from './village-sheet.js';
 
+/** 지금 할 일 한 문장 (아래 띠의 윗줄) */
 const HINTS = {
   wait: '마을을 준비하는 중이에요',
-  letter: '우체통을 누르면 그 주민의 편지가 열려요',
-  run: "아래 '마을 고치기'를 열고 초기 마을을 실행해 봐요",
-  problem: '편지와 화면에서 단서를 찾아 문제를 한 문장으로 적어요',
-  waitTeacher: '선생님 확인을 기다리는 동안, 같은 장면을 다르게 볼 수 있을지 이야기해요',
-  recheck: '선생님이 다시 살펴볼 장면을 알려 줬어요',
-  first: '두 대안을 비교하고, 고른 사업을 켜서 1차 수정본으로 저장해요',
-  visit: 'AI 주민에게 바뀐 마을을 이용해 보게 해요',
-  waitLetter: '주민 편지를 선생님이 확인하고 있어요. 조금만 기다려요',
-  judgeComplaint: '주민 편지를 실행 기록과 맞춰 보고, 받아들일지 판단해요',
+  letter: '우체통을 눌러 첫 편지를 읽어요',
+  run: '초기 마을을 실행해, 주민에게 무슨 일이 일어나는지 봐요',
+  problem: '문제를 한 문장으로 적고 선생님께 확인받아요',
+  waitTeacher: '선생님 확인을 기다리는 중이에요',
+  recheck: '선생님이 알려 준 장면을 다시 살펴봐요',
+  first: '사업을 켜고 실행해 본 뒤, 1차 수정본으로 저장해요',
+  visit: 'AI 주민이 바뀐 마을을 이용해 보게 해요',
+  waitLetter: '주민 편지를 선생님이 확인하고 있어요',
+  judgeComplaint: '주민 편지를 읽고, 받아들일지 판단해요',
   waitCity: '시청 편지를 기다리는 중이에요',
   judgeCity: '시청 편지를 읽고, 받아들일지 판단해요',
-  final: '한 번 더 고치고 같은 상황에서 다시 실행한 뒤 최종본으로 저장해요',
-  done: '시연 준비 끝! 초기 마을 · 1차 수정본 · 최종본을 차례로 보여 줄 수 있어요',
+  final: '한 번 더 고치고 최종본으로 저장해요',
+  done: '끝! 세 마을을 나란히 놓고 볼 수 있어요',
 };
+
+/** 아래 띠에서 지금 단계 밑에 붙는 짧은 말 */
+const STEP_SUB = {
+  letter: '우체통 누르기', run: '초기 마을 실행하기', problem: '문제 한 문장 적기', waitTeacher: '선생님 확인 기다리는 중', recheck: '다시 살펴보기',
+  first: '사업 켜고 저장하기', visit: 'AI 주민 이용 결과 듣기', waitLetter: '선생님이 편지 확인 중', judgeComplaint: '주민 편지 판단하기',
+  waitCity: '시청 편지 기다리는 중', judgeCity: '시청 편지 판단하기', final: '다시 고치고 저장하기',
+};
+const WAITING = new Set(['wait', 'waitTeacher', 'waitLetter', 'waitCity']);
+const VIEW_NAME = { initial: '초기 마을', first: '1차 수정본', final: '최종본' };
 
 export async function mount(root, zoneArg) {
   const zone = String(zoneArg || '').toUpperCase();
@@ -47,40 +56,38 @@ export async function mount(root, zoneArg) {
   const leftEl = h('div', { class: 'side leftside hidden' });
   root.append(stageEl, leftEl, rightEl);
 
+  const latestSaved = () => (v.solve.versions.final ? 'final' : v.solve.versions.first ? 'first' : 'initial');
+  const runOf = (key) => (key === 'work' ? (v.solve.lastRun || v.solve.initialRun) : key === 'initial' ? v.solve.initialRun : (v.solve.versions[key] || {}).run) || null;
+
   const ctx = {
     zone, canEdit, color,
     get v() { return v; },
     working: [...(v.solve.working || [])],
-    view: 'work',            // 'work' | 'initial' | 'first' | 'final'
-    shownRun: v.solve.lastRun || v.solve.initialRun || null,
+    view: canEdit ? 'work' : latestSaved(),   // 'work'(고치는 중) | 'initial' | 'first' | 'final'
+    shownRun: null,
     right: null,             // 'first' | 'complaint' | 'city'
     left: false,
     draft: null,
     scene: null,
-    apply, paint, savePatch, openLetter, openRight, closeRight, openWork, closeWork, visit, showRun, syncProps, stepKey,
-    openSheet: (tab) => openSheet(ctx, tab),
+    apply, paint, savePatch, openLetter, openRight, closeRight, openWork, closeWork, visit, showRun, showVersion, syncProps, stepKey,
     openConditions: () => openConditions(ctx),
     openCompare: () => openCompare(ctx),
   };
+  ctx.shownRun = runOf(ctx.view);
   resetDraft();
 
+  /** 적고 있는 글은 서버 답이 와도 지워지지 않게 따로 들고 있는다 */
   function resetDraft() {
     const s = v.solve;
+    const j = (x) => ({ decision: x ? x.decision : '', reason: x ? x.reason : '' });
     ctx.draft = {
-      problem: { ...s.problem },
-      compare: JSON.parse(JSON.stringify(s.compare)),
-      analysis: { ...s.analysis },
-      second: { ...s.second },
-      judg: {
-        complaint: { decision: '', evidence: '', keep: '', adjust: '', reason: '', ...(s.judgments.complaint || {}) },
-        city: { decision: '', evidence: '', keep: '', adjust: '', reason: '', ...(s.judgments.city || {}) },
-      },
-      contributions: JSON.parse(JSON.stringify(s.contributions || [])),
-      showScene: s.showScene || '',
+      problem: { statement: s.problem.statement || '', clueLetter: s.problem.clueLetter || '', clueScreen: s.problem.clueScreen || '', recheck: s.problem.recheck || '' },
+      judg: { complaint: j(s.judgments.complaint), city: j(s.judgments.city) },
     };
   }
 
   function stepKey() { return v.step ? v.step.key : 'wait'; }
+  const phase = () => (v.step ? v.step.phase : 0);
 
   const scene = new VillageScene(stageEl, {
     topic: v.scene,
@@ -89,9 +96,8 @@ export async function mount(root, zoneArg) {
   });
   ctx.scene = scene;
 
-  // ── 위쪽 띠
-  const hint = h('button', { class: 'pill', onclick: () => followHint() });
-  const sheetBtn = h('button', { class: 'pill coral', onclick: () => ctx.openSheet() });
+  // ── 위쪽: 돌아가기 · 마을 이름 · 조건표
+  const compareBtn = h('button', { class: 'pill', onclick: () => ctx.openCompare() }, icon('compare', 18), '나란히 보기');
   root.append(
     h('div', { class: 'hud tl' },
       h('button', { class: 'card backbtn', onclick: () => go('#/island') }, icon('back', 20, 2.6), '섬으로'),
@@ -99,17 +105,17 @@ export async function mount(root, zoneArg) {
         h('div', { class: 'logo z', style: { background: color.main } }, villageMark(v)),
         h('div', null,
           h('h1', null, villageName(v)),
-          h('p', null, v.rel === 'solver' ? `${v.solverGroup}모둠 · 우리가 고치는 마을`
-            : v.rel === 'teacher' ? `교사 화면 · ${v.makerGroup}모둠 제작 → ${v.solverGroup}모둠 해결`
-              : `${v.solverGroup}모둠이 고친 마을 · 구경하는 중`)))),
-    h('div', { class: 'hud tc' }, hint),
+          h('p', null, v.rel === 'solver' ? `${v.solverGroup}모둠이 고치는 마을`
+            : v.rel === 'teacher' ? `${v.makerGroup}모둠 제작 · ${v.solverGroup}모둠 해결`
+              : `${v.solverGroup}모둠이 고친 마을`)))),
     h('div', { class: 'hud tr' },
-      h('button', { class: 'pill', onclick: () => ctx.openConditions() }, icon('list', 18), '조건표'),
-      sheetBtn));
+      compareBtn,
+      h('button', { class: 'pill', onclick: () => ctx.openConditions() }, icon('list', 18), '조건표')));
 
-  const bar = h('div', { class: 'card bottombar' });
-  const bottom = h('div', { class: 'hud bottom' }, bar);
-  root.append(bottom);
+  // ── 아래 띠: 지금 할 일 한 문장 + 다섯 단계
+  const nowline = h('div', { class: 'nowline' });
+  const bar = h('div', { class: 'steps5' });
+  root.append(h('div', { class: 'hud bottom' }, h('div', { class: 'card stepbar' }, nowline, bar)));
 
   // ── 주민 이름표
   const chips = {};
@@ -123,40 +129,45 @@ export async function mount(root, zoneArg) {
   if (!scene.ok) labels.style.cssText = 'display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:center;padding:150px 40px 200px;position:absolute;inset:0;pointer-events:auto';
 
   const complaintReady = () => !!(v.solve.complaint && !v.solve.complaint.pending);
-  const judged = () => (v.solve.judgments.complaint ? 1 : 0) + (v.solve.judgments.city ? 1 : 0);
 
+  /** 이 주민에게 온 편지가 있는가 */
   function letterState(residentId) {
     const s = v.solve;
     if (complaintReady() && s.complaint.parts.some((p) => p.residentId === residentId)) {
-      return s.judgments.complaint ? { cls: 'done', text: '판단 완료', kind: 'complaint' } : { cls: 'new', text: '새 편지', kind: 'complaint' };
+      return s.judgments.complaint ? { cls: 'done', text: '', kind: 'complaint' } : { cls: 'new', text: '새 편지', kind: 'complaint' };
     }
-    if (v.firstLetter.residentId === residentId) return s.letterRead ? { cls: 'read', text: '첫 편지 읽음', kind: 'first' } : { cls: 'new', text: '새 편지', kind: 'first' };
+    if (v.firstLetter.residentId === residentId) return s.letterRead ? { cls: 'read', text: '', kind: 'first' } : { cls: 'new', text: '새 편지', kind: 'first' };
     return { cls: 'quiet', text: '', kind: null };
   }
 
-  function paintChips() {
+  /** 지금 보이는 실행에서 그 주민에게 생긴 일 가운데 가장 짧은 한마디 */
+  function shortFact(residentId) {
     const run = ctx.shownRun;
+    const rr = run ? run.residents.find((x) => x.id === residentId) : null;
+    const opt = rr ? chosenOption(rr) : null;
+    if (!opt) return null;
+    if (opt.onTime === true) return { text: `${opt.spare}분 남음`, cls: 'ok' };
+    if (opt.onTime === false) return { text: `${opt.late}분 늦음`, cls: 'late' };
+    return null;
+  }
+
+  function paintChips() {
     for (const r of v.residents.slice(0, 4)) {
       const el = chips[r.id];
       const st = letterState(r.id);
       const reading = ctx.right && st.kind === ctx.right;
+      const fact = shortFact(r.id);
       clear(el);
-      const rr = run ? run.residents.find((x) => x.id === r.id) : null;
-      const opt = rr ? chosenOption(rr) : null;
-      const facts = opt ? optionFacts(opt, rr) : [];
-      el.className = `mail-chip ${st.cls} ${reading ? 'reading' : ''} ${opt ? 'withfact' : ''}`;
-      const ico = h('span', { class: 'ico' }, icon(st.cls === 'done' ? 'check' : st.kind ? 'mail' : 'user', 16, 2.4));
-      if (opt) {
-        el.append(ico, h('span', { class: 'col' },
-          h('span', null, r.name, ' ', h('small', null, reading ? '읽는 중' : st.text)),
-          h('span', { class: 'fact' }, facts.length ? facts[facts.length - 1] : opt.label)));
-      } else {
-        el.append(ico, r.name, h('small', null, reading ? '읽는 중' : st.text));
-      }
+      el.className = `mail-chip ${st.cls} ${reading ? 'reading' : ''}`;
+      add(el, [
+        h('span', { class: 'ico' }, icon(st.cls === 'done' ? 'check' : st.kind ? 'mail' : 'user', 16, 2.4)),
+        r.name,
+        st.text ? h('small', null, st.text) : fact ? h('span', { class: `fact ${fact.cls}` }, fact.text) : null]);
       scene.setMail(r.id, st.cls === 'new');
     }
   }
 
+  /** 지금 보는 판에 켜진 사업을 마을에 세운다 */
   function syncProps() {
     const ids = ctx.view === 'work' ? ctx.working : ctx.view === 'initial' ? [] : ((v.solve.versions[ctx.view] || {}).projects || []);
     const list = v.projects.filter((p) => ids.includes(p.id)).map((p) => ({ id: p.id, prop: p.prop, name: p.name }));
@@ -180,77 +191,95 @@ export async function mount(root, zoneArg) {
     if (hop && run) for (const r of run.residents) scene.hop(r.id);
   }
 
-  // ── 아래 띠
-  function bitem({ cls, ico, title, sub, onclick, active, locked }) {
-    return h('button', { class: `bitem ${cls || ''} ${active ? 'active' : ''} ${locked ? 'locked' : ''}`, onclick: locked ? () => toast(sub) : onclick },
-      h('span', { class: 'sq' }, icon(ico, 20, 2.3)),
-      h('span', { class: 'grow', style: { minWidth: 0 } }, h('b', null, title), h('span', null, sub)));
+  /** 저장해 둔 판(초기 · 1차 · 최종)을 마을 화면에 보인다 */
+  function showVersion(key) {
+    if (!runOf(key)) return;
+    if (ctx.left) { ctx.left = false; leftEl.classList.add('hidden'); setShift(); }
+    ctx.view = key;
+    syncProps();
+    showRun(runOf(key), { hop: true });
+    paint();
   }
 
+  function backToWork() {
+    ctx.view = 'work';
+    syncProps();
+    showRun(runOf('work'));
+    paint();
+  }
+
+  /** 아래 띠의 윗줄: 지금 할 일 한 문장 */
+  function paintTop() {
+    clear(nowline);
+    const key = stepKey();
+    const watching = ctx.view !== 'work' && VIEW_NAME[ctx.view];
+    if (!canEdit) {
+      add(nowline, [h('span', { class: 'lab view' }, '구경하는 화면'), h('span', null, watching ? `지금 보는 마을은 ${watching}이에요` : '편지와 실행 결과를 볼 수 있어요')]);
+    } else if (watching) {
+      nowline.append(h('span', { class: 'lab view' }, '보는 중'), h('span', null, `${watching}을 보고 있어요`),
+        h('button', { class: 'btn sm', onclick: () => backToWork() }, '고치던 마을로 돌아가기'));
+    } else {
+      const wait = WAITING.has(key);
+      add(nowline, [h('span', { class: `lab ${wait ? 'wait' : ''}` }, key === 'done' ? '완료' : wait ? '기다리는 중' : '지금 할 일'), h('span', null, HINTS[key] || ''),
+        key === 'done' ? h('button', { class: 'btn sm teal', onclick: () => ctx.openCompare() }, icon('compare', 16), '나란히 보기') : null]);
+    }
+    compareBtn.classList.toggle('hidden', !v.solve.versions.first);
+  }
+
+  // ── 아래 띠의 아랫줄: 다섯 단계
   function paintBar() {
     clear(bar);
-    const s = v.solve;
-    const sender = v.residents.find((r) => r.id === v.firstLetter.residentId);
-    bar.append(bitem({
-      cls: s.letterRead ? 'read' : '', ico: 'mail', title: `${sender ? sender.name : '주민'}의 첫 편지`, sub: s.letterRead ? '읽음 · 다시 보기' : '새 편지',
-      active: ctx.right === 'first', onclick: () => openLetter(v.firstLetter.residentId, 'first'),
-    }));
-
-    // 주민 편지 한 통 (4차시)
-    if (!s.versions.first) {
-      bar.append(bitem({ ico: 'lock', title: '주민 편지', sub: '1차 수정본을 저장하면 주민이 이용해 봐요', locked: true }));
-    } else if (!s.complaint) {
-      bar.append(bitem({
-        cls: canEdit ? 'go' : 'idle', ico: 'spark', title: 'AI 주민 이용 결과 듣기', sub: canEdit ? '1차 수정본을 주민이 이용해 봐요' : '아직 듣지 않았어요',
-        onclick: () => (canEdit ? visit() : toast('이 마을을 맡은 모둠이 눌러요.')),
-      }));
-    } else if (s.complaint.pending) {
-      bar.append(bitem({ cls: 'idle', ico: 'mail', title: '주민 편지', sub: '선생님이 대체 편지를 확인하는 중', onclick: () => toast('연결이 끊겨 선생님이 확인한 편지로 대신해요. 조금만 기다려요.') }));
-    } else {
-      bar.append(bitem({
-        cls: s.judgments.complaint ? 'done' : '', ico: s.judgments.complaint ? 'check' : 'mail', title: '주민 편지 한 통',
-        sub: s.judgments.complaint ? '판단 완료' : '새 편지', active: ctx.right === 'complaint', onclick: () => openLetter(null, 'complaint'),
-      }));
-    }
-
-    // 시청 편지 한 통 (교사가 직접 씀)
-    if (!s.cityLetter) {
-      bar.append(bitem({ cls: 'city idle', ico: 'mail', title: '시청 편지', sub: s.versions.first ? '선생님이 쓰는 중' : '1차 수정 뒤에 와요', onclick: () => toast('시청 편지는 선생님이 화면을 보고 직접 써 줘요.') }));
-    } else {
-      bar.append(bitem({
-        cls: `city ${s.judgments.city ? 'done' : ''}`, ico: s.judgments.city ? 'check' : 'mail', title: '시청 편지 한 통',
-        sub: s.judgments.city ? '판단 완료' : '새 편지', active: ctx.right === 'city', onclick: () => openLetter(null, 'city'),
-      }));
-    }
-
-    const usedNow = v.projects.filter((p) => ctx.working.includes(p.id)).reduce((a, p) => a + p.cost, 0);
-    bar.append(bitem({ cls: 'work', ico: 'tool', title: '마을 고치기', sub: `도토리 ${usedNow} / ${v.limit} · 실행해 보기`, active: ctx.left, onclick: () => (ctx.left ? closeWork() : openWork()) }));
-
-    if (s.versions.final) {
-      bar.append(bitem({ cls: 'done', ico: 'compare', title: '최종본 저장 완료', sub: '초기 · 1차 · 최종 나란히 보기', onclick: () => ctx.openCompare() }));
-    } else if (s.judgments.complaint && s.judgments.city) {
-      bar.append(bitem({ cls: canEdit ? 'go' : 'idle', ico: 'save', title: '최종본 저장하기', sub: '다시 고치고 실행한 뒤 저장해요', onclick: () => openWork() }));
-    } else {
-      bar.append(bitem({ ico: 'lock', title: '최종본 저장', sub: '두 편지를 판단하면 열려요', locked: true }));
-    }
+    const key = stepKey();
+    const now = phase();
+    PHASES.forEach((title, i) => {
+      const n = i + 1;
+      const state = n < now ? 'done' : n === now ? 'now' : 'todo';
+      const go = state === 'now' && canEdit && !WAITING.has(key);
+      bar.append(h('button', {
+        class: `step ${state} ${go ? 'go' : ''} ${state === 'now' && WAITING.has(key) ? 'wait' : ''}`,
+        'aria-current': state === 'now' ? 'step' : null,
+        onclick: () => openStep(n),
+      },
+      h('span', { class: 'num' }, state === 'done' ? icon('check', 18, 3) : n),
+      h('span', { class: 'txt' }, h('b', null, title), state === 'now' && STEP_SUB[key] ? h('small', null, STEP_SUB[key]) : null),
+      go ? h('span', { class: 'arrow' }, icon('next', 20, 2.8)) : null));
+    });
   }
 
-  function paintTop() {
-    const key = stepKey();
-    clear(hint).append(canEdit ? HINTS[key] || '' : '구경하는 화면이에요 · 편지와 실행 기록을 볼 수 있어요');
-    clear(sheetBtn).append('판단 기록지', h('span', { class: 'count' }, `${judged()} / 2`));
-  }
-
-  function followHint() {
-    const key = stepKey();
+  /** 지금 단계에서 할 일을 바로 연다 */
+  function doNow() {
     if (!canEdit) return;
+    const key = stepKey();
     if (key === 'letter') openLetter(v.firstLetter.residentId, 'first');
-    else if (key === 'run' || key === 'first' || key === 'final') openWork();
-    else if (key === 'problem' || key === 'recheck' || key === 'waitTeacher') openRight('first');
+    else if (['run', 'problem', 'recheck', 'waitTeacher'].includes(key)) openRight('first');
+    else if (key === 'first' || key === 'final') openWork();
     else if (key === 'visit') visit();
+    else if (key === 'waitLetter') toast('연결이 끊겨 선생님이 확인한 편지로 대신해요. 조금만 기다려요.');
     else if (key === 'judgeComplaint') openLetter(null, 'complaint');
+    else if (key === 'waitCity') { toast('시청 편지는 선생님이 화면을 보고 직접 써 줘요. 조금만 기다려요.'); if (complaintReady()) openRight('complaint'); }
     else if (key === 'judgeCity') openLetter(null, 'city');
     else if (key === 'done') ctx.openCompare();
+  }
+
+  /** 아래 띠의 단계를 눌렀을 때: 지금 단계면 할 일을, 지난 단계면 그때 한 것을 다시 본다 */
+  function openStep(n) {
+    const s = v.solve;
+    const now = phase();
+    if (n > now) return toast('앞 단계를 마치면 열려요.');
+    if (n === now && canEdit) return doNow();
+    if (n === 1) return openLetter(v.firstLetter.residentId, 'first');
+    if (n === 2) return openRight('first');
+    if (n === 3) {
+      if (canEdit && !s.complaint) return openWork();
+      return s.versions.first ? ctx.openCompare() : toast('아직 1차 수정본을 저장하지 않았어요.');
+    }
+    if (n === 4) {
+      if (complaintReady()) return openRight('complaint');
+      if (s.cityLetter) return openRight('city');
+      return toast('아직 편지가 도착하지 않았어요.');
+    }
+    if (canEdit && s.versions.final) return openWork();
+    return s.versions.final ? ctx.openCompare() : toast('아직 최종본을 저장하지 않았어요.');
   }
 
   function paint() {
@@ -268,7 +297,7 @@ export async function mount(root, zoneArg) {
     paint();
   }
 
-  /** 기록지 내용을 저장한다. 실패하면 알리고 false */
+  /** 적은 내용을 저장한다. 실패하면 알리고 false */
   async function savePatch(patch, action) {
     if (!canEdit) return false;
     try {
@@ -300,10 +329,10 @@ export async function mount(root, zoneArg) {
     if (k === 'first' && canEdit && !v.solve.letterRead) savePatch({ letterRead: true });
   }
 
+  // ── 옆 패널 (한 번에 하나만: 화면이 넓을 때만 둘 다)
   function setShift() {
     const frac = (Math.min(430, window.innerWidth * 0.36) + 28) / Math.max(1, window.innerWidth);
     if (scene.ok) scene.pad = { l: ctx.left ? frac : 0, r: ctx.right ? frac : 0 };
-    hint.parentElement.classList.toggle('hidden', ctx.left && window.innerWidth < 1180);
   }
 
   function openRight(kind) {
@@ -320,9 +349,11 @@ export async function mount(root, zoneArg) {
     paint();
   }
   function openWork() {
+    if (!canEdit) return;
     ctx.left = true;
     if (ctx.right && window.innerWidth < 1500) { ctx.right = null; rightEl.classList.add('hidden'); }
     leftEl.classList.remove('hidden');
+    if (ctx.view !== 'work') { ctx.view = 'work'; syncProps(); ctx.shownRun = runOf('work'); }
     setShift();
     paint();
   }
@@ -333,15 +364,15 @@ export async function mount(root, zoneArg) {
     paint();
   }
 
-  // ── AI 주민의 방문 (4차시)
+  // ── AI 주민의 방문
   async function visit() {
     if (!canEdit) return;
     const steps = ['바뀐 마을을 살펴보는 중', '할 수 있는 행동 가운데 하나를 고르는 중', '겪은 일을 편지로 쓰는 중', '편지를 실행 기록과 맞춰 보는 중'];
     const rows = steps.map((t) => h('div', null, h('span', { class: 'spin dark', style: { visibility: 'hidden' } }), t));
     const m = modal({
-      title: 'AI 주민이 1차 수정본을 이용하고 있어요', size: 'narrow',
+      title: 'AI 주민이 마을을 이용하고 있어요', size: 'narrow',
       body: h('div', { class: 'stack' },
-        h('p', { class: 'muted' }, '시간과 거리는 시뮬레이터가 계산해요. AI 주민은 자기 목표에 맞는 행동을 고르고, 겪은 일을 들려줘요.'),
+        h('p', { class: 'muted' }, '시간과 거리는 시뮬레이터가 계산해요. AI 주민은 자기 목표에 맞는 행동을 고르고, 겪은 일을 편지로 들려줘요.'),
         h('div', { class: 'waitlist' }, rows)),
     });
     let i = 0;
@@ -382,18 +413,33 @@ export async function mount(root, zoneArg) {
       v = next;
       if (signature() === before) return;
       const st = v.solve.problem.status;
-      if (st !== beforeStatus && (st === 'ok' || st === 'rechecked')) toast('선생님이 문제와 근거를 확인했어요. 이제 마을을 고칠 수 있어요!', 'good');
-      else if (st !== beforeStatus && st === 'recheck') toast('선생님이 다시 살펴볼 장면을 알려 줬어요.');
-      else if (v.solve.cityLetter && !before.split('|')[1].includes('true')) toast('시청 편지 한 통이 도착했어요!', 'good');
+      const typing = document.activeElement && (rightEl.contains(document.activeElement) || leftEl.contains(document.activeElement)) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+      if (st !== beforeStatus && (st === 'ok' || st === 'rechecked')) {
+        toast('선생님이 확인했어요. 이제 마을을 고칠 수 있어요!', 'good');
+        if (canEdit && !typing) { openWork(); return; }
+      } else if (st !== beforeStatus && st === 'recheck') {
+        toast('선생님이 다시 살펴볼 장면을 알려 줬어요.');
+        if (canEdit && !typing) { openRight('first'); return; }
+      } else if (v.solve.cityLetter && !before.split('|')[1].includes('true')) toast('시청 편지 한 통이 도착했어요!', 'good');
       else if (complaintReady() && before.split('|')[2] === 'p') toast('주민 편지 한 통이 도착했어요!', 'good');
-      const typing = document.activeElement && (rightEl.contains(document.activeElement) || leftEl.contains(document.activeElement));
       if (typing) { paintTop(); paintBar(); paintChips(); } else paint();
     } catch { /* 다음 번에 다시 */ }
   }, 5000);
 
   syncProps();
   paint();
-  if (canEdit && stepKey() === 'letter') setTimeout(() => toast('우체통을 눌러 첫 편지를 읽어 보세요'), 600);
+
+  // 들어오자마자 지금 할 일을 펼쳐 둔다 (좁은 화면에서는 마을이 가려지므로 열지 않는다)
+  if (canEdit) {
+    const key = stepKey();
+    if (key === 'letter') setTimeout(() => toast('우체통을 눌러 첫 편지를 읽어 보세요'), 600);
+    else if (window.innerWidth > 760) {
+      if (['run', 'problem', 'recheck'].includes(key)) openRight('first');
+      else if (key === 'first' || key === 'final') openWork();
+      else if (key === 'judgeComplaint') openRight('complaint');
+      else if (key === 'judgeCity') openRight('city');
+    }
+  }
 
   return () => {
     clearInterval(timer);

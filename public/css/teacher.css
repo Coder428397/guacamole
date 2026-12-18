@@ -1,0 +1,41 @@
+/* 교사실 전용 스타일 */
+
+/* 다섯 마을: 한 줄에 한 마을, 지금 할 일이 있으면 빨간 테두리와 단추 */
+.vrows { display: flex; flex-direction: column; gap: 10px; }
+.vrow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: #fffefb; border: 2px solid var(--line); cursor: pointer; }
+.vrow:hover { border-color: var(--line-2); background: #fff; }
+.vrow.todo { border-color: var(--coral); background: #fff6f3; }
+.vrow .zbadge { width: 40px; height: 40px; border-radius: 12px; font-size: 19px; }
+.vrow .who { flex: 0 0 230px; min-width: 0; }
+.vrow .who b { font-size: 19px; display: block; line-height: 1.3; }
+.vrow .who small { color: var(--ink-2); font-size: 14.5px; }
+.vrow .where { flex: 1; min-width: 0; }
+.vrow .where .txt { font-weight: 700; font-size: 16px; }
+.vrow .acts { display: flex; gap: 8px; flex: none; }
+.phase5 { display: flex; gap: 5px; margin-top: 7px; max-width: 230px; }
+.phase5 i { flex: 1; height: 7px; border-radius: 4px; background: var(--cream-3); }
+.phase5 i.on { background: var(--teal); }
+.phase5 i.now { background: #c9962d; }
+
+/* 마을 창 아래의 단추 줄 */
+.modalfoot { display: contents; }
+
+/* 내용 초기화: 고를 수 있는 세 가지 */
+.choice { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; background: #fffefb; border: 2px solid var(--line); }
+.choice b { font-size: 17.5px; }
+.choice p { color: var(--ink-2); font-size: 15px; margin-top: 2px; }
+.choice .btn { flex: none; min-width: 96px; }
+
+/* 접어 둔 설명 */
+details.more { margin-top: 16px; border-top: 2px dashed var(--line); padding-top: 12px; }
+details.more > summary { cursor: pointer; font-weight: 800; color: var(--ink-2); margin-bottom: 10px; }
+
+@media (max-width: 760px) {
+  .vrow { flex-wrap: wrap; }
+  .vrow .who { flex: 1 1 60%; }
+  .vrow .where { flex: 1 1 100%; }
+  .vrow .acts { flex: 1 1 100%; }
+  .vrow .acts .btn { flex: 1; }
+  .choice { flex-wrap: wrap; }
+  .choice .btn { flex: 1 1 100%; }
+}

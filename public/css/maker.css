@@ -1,0 +1,20 @@
+/* 마을 만들기 화면 전용 스타일 */
+
+/* 네 걸음: 한 번에 한 걸음만 보인다 */
+.msteps { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.msteps button { display: flex; align-items: center; gap: 8px; padding: 8px 18px 8px 9px; border-radius: 999px; font-weight: 800; font-size: 16.5px; background: var(--cream); border: 2px solid var(--line-2); box-shadow: 0 3px 0 var(--line-2); }
+.msteps button .n { width: 28px; height: 28px; border-radius: 50%; background: var(--cream-3); color: var(--ink-2); display: grid; place-items: center; font-size: 15px; }
+.msteps button.on { background: var(--teal-d); color: #fff; border-color: var(--teal-dd); box-shadow: 0 3px 0 var(--teal-dd); }
+.msteps button.on .n { background: #fff; color: var(--teal-d); }
+
+/* 여러 칸이 한 줄에 놓일 때 위에 적는 칸 이름 */
+.colhead { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; padding: 0 2px; font-size: 14px; font-weight: 800; color: var(--ink-2); }
+.colhead span { min-width: 0; }
+.iconspace { width: 32px; flex: none; }
+
+/* 저장하지 않은 내용이 있을 때 */
+.backbtn.dirty { outline: 3px solid var(--coral); outline-offset: -4px; }
+
+@media (max-width: 760px) {
+  .colhead { display: none; }
+}

@@ -25,11 +25,11 @@ export async function mount(root) {
     h('button', { class: 'card backbtn', onclick: () => go('#/island') }, icon('back', 20, 2.6), '섬으로'),
     h('div', { class: 'card titlecard grow' },
       h('div', { class: 'logo' }, icon('city', 30, 2.2)),
-      h('div', null, h('h1', null, '다섯 마을을 함께 읽기'), h('p', null, '다섯 마을에는 첫 시간에 배운 개념이 어떻게 나타났을까?'))),
+      h('div', null, h('h1', null, '다섯 마을 함께 읽기'), h('p', null, '첫 시간에 배운 개념이 마을마다 어떻게 나타났을까요?'))),
     h('div', { class: 'card titlecard' }, h('div', null, h('p', null, '도토리 전체 예산'), h('h1', { style: { fontSize: '20px' } }, acorn(used, ` / ${data.budgetTotal}`))))));
 
   inner.append(h('div', { class: 'note teal', style: { marginBottom: '16px' } },
-    '마을마다 네 가지를 짚어요: ① 처음의 생활 변화 ② 관련 개념 ③ 적용한 해결책 ④ 남아 있는 문제. 도시에서 일자리가 늘었을 때 도시 주택가와 인근 촌락에서 어떤 변화가 함께 나타날지, 서로 영향을 주는 마을을 연결해 보세요.'));
+    '마을마다 네 가지를 짚어요: ① 처음의 생활 변화 ② 관련 개념 ③ 적용한 해결책 ④ 남아 있는 문제. 서로 영향을 주는 마을을 연결해 보세요.'));
 
   const facts = (run, id) => {
     if (!run) return null;
@@ -57,8 +57,7 @@ export async function mount(root) {
         v.after ? h('table', { class: 't', style: { fontSize: '13px' } },
           h('tr', null, h('th', null, '주민'), h('th', null, '처음'), h('th', null, v.isFinal ? '최종본' : '1차 수정본')),
           people.map((r) => h('tr', null, h('td', null, h('b', null, r.name)), h('td', null, facts(v.before, r.id)), h('td', null, facts(v.after, r.id))))) : null,
-        h('div', null, h('span', { class: 'tag coral' }, '④ 남아 있는 문제'), h('p', { class: 'small', style: { marginTop: '4px' } }, v.remaining || h('span', { class: 'muted' }, '해결 모둠이 아직 적지 않았어요.'))),
-        v.showScene ? h('div', null, h('span', { class: 'tag blue' }, '다시 보여 줄 장면'), h('p', { class: 'small', style: { marginTop: '4px' } }, v.showScene)) : null)));
+        h('div', null, h('span', { class: 'tag coral' }, '④ 남아 있는 문제'), h('p', { class: 'small muted', style: { marginTop: '4px' } }, '아직 어려움이 남은 주민이 있는지 찾아, 기록지에 적은 내용과 함께 이야기해요.')))));
   }
   inner.append(grid);
 }

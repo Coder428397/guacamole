@@ -100,6 +100,17 @@ function badges(v) {
   return { resident, city };
 }
 
+/** 교사가 이 마을에서 지금 해야 하는 일 (없으면 '') */
+function teacherTodo(v) {
+  const s = v.solve;
+  if (v.status === 'submitted') return 'review';
+  if (v.status !== 'approved') return '';
+  if (s.problem.status === 'requested') return 'confirm';
+  if (s.complaint && s.complaint.source === 'fallback' && !s.complaint.verified) return 'fallback';
+  if (s.versions.first && !s.cityLetter) return 'letter';
+  return '';
+}
+
 function summary(v, ctx) {
   const rel = relation(v, ctx);
   const settings = getDb().settings;
@@ -116,6 +127,7 @@ function summary(v, ctx) {
       final: v.solve.versions.final ? v.solve.versions.final.cost : null,
     },
     topic: rel === 'maker' || rel === 'teacher' ? v.topic : undefined,
+    todo: rel === 'teacher' ? teacherTodo(v) : undefined,
   };
 }
 
@@ -155,7 +167,7 @@ function makerView(v) {
 
 const solverStarted = (v) => !!(v.solve.letterRead || v.solve.initialRun || v.solve.versions.first);
 
-// ───────────────────────── 제작 기록지 다듬기 (2차시) ─────────────────────────
+// ───────────────────────── 마을 만들기 화면에서 온 내용 다듬기 (2차시) ─────────────────────────
 
 const RECORD_KEYS = ['region', 'question', 'sourceName', 'sourceBase', 'sourceUrl', 'compared', 'realValue', 'whyData', 'limits',
   'fromReal', 'converted', 'assumed', 'diff', 'problem', 'scene', 'changeable', 'editNote'];
@@ -289,7 +301,7 @@ on('GET', '/api/village/:zone', (ctx) => {
   const settings = getDb().settings;
   if (rel === 'teacher') return { village: solverView(v, 'teacher'), full: v };
   if (v.status !== 'approved') {
-    if (rel === 'maker') return { village: null, reason: '아직 교사 검토 전이에요. 제작 기록지에서 마을을 만들어 제출해 주세요.' };
+    if (rel === 'maker') return { village: null, reason: '아직 교사 검토 전이에요. 마을 만들기 화면에서 마을을 만들어 제출해 주세요.' };
     throw bad('이 마을은 아직 교사 검토가 끝나지 않았어요.', 403);
   }
   if (rel === 'solver') return { village: solverView(v, 'solver') };
@@ -344,34 +356,20 @@ on('POST', '/api/village/:zone/run', (ctx) => {
   throw bad('이 마을을 맡은 모둠만 실행할 수 있어요.', 403);
 });
 
-// 기록지 저장 (3·4차시)
-const SOLVE_TEXT = {
-  problem: ['doing', 'letterClue', 'runResult', 'gap', 'unknown', 'statement', 'clueLetter', 'clueScreen', 'recheck'],
-  analysis: ['reasonDiff', 'aiDid', 'humanDoes'],
-  second: ['changed', 'kept', 'why', 'remaining'],
-};
+// 해결 모둠이 화면에 적는 것: 문제 한 문장과 단서, 두 편지에 대한 판단. (그 밖의 기록은 종이 기록지에 적는다)
+const PROBLEM_TEXT = ['statement', 'clueLetter', 'clueScreen', 'recheck'];
 
 on('POST', '/api/village/:zone/solve', (ctx) => {
   const v = getVillage(ctx.params.zone);
   requireSolver(v, ctx);
   const s = v.solve;
   const patch = ctx.body.patch || {};
-  const found = scanPrivacy(patch, ['contributions']);
+  const found = scanPrivacy(patch, []);
   if (found.length) throw bad(privacyMessage(found));
 
   if (patch.letterRead) s.letterRead = true;
-  for (const [group, keys] of Object.entries(SOLVE_TEXT)) {
-    if (!patch[group]) continue;
-    for (const k of keys) if (k in patch[group]) s[group][k] = clean(patch[group][k], 500);
-  }
-  if (patch.compare) {
-    for (const side of ['a', 'b']) {
-      if (!patch.compare[side]) continue;
-      s.compare[side] = { projects: pickProjects(v, patch.compare[side].projects), helps: clean(patch.compare[side].helps, 400) };
-    }
-    if ('chosen' in patch.compare) s.compare.chosen = ['a', 'b'].includes(patch.compare.chosen) ? patch.compare.chosen : '';
-    if ('value' in patch.compare) s.compare.value = clean(patch.compare.value, 200);
-    if ('why' in patch.compare) s.compare.why = clean(patch.compare.why, 400);
+  if (patch.problem) {
+    for (const k of PROBLEM_TEXT) if (k in patch.problem) s.problem[k] = clean(patch.problem[k], 500);
   }
   if (patch.judgments) {
     for (const which of ['complaint', 'city']) {
@@ -382,20 +380,13 @@ on('POST', '/api/village/:zone/solve', (ctx) => {
       if (!['accept', 'partial', 'reject'].includes(j.decision)) throw bad('수용, 일부 수용(조정), 거부 가운데 하나를 골라 주세요.');
       const reason = clean(j.reason, 500);
       if (!reason) throw bad('왜 이렇게 판단했는지 이유를 적어 주세요.');
-      s.judgments[which] = {
-        decision: j.decision, evidence: clean(j.evidence, 400), keep: clean(j.keep, 300), adjust: clean(j.adjust, 300), reason,
-        at: new Date().toISOString(),
-      };
+      s.judgments[which] = { decision: j.decision, reason, at: new Date().toISOString() };
     }
   }
-  if (Array.isArray(patch.contributions)) {
-    s.contributions = patch.contributions.slice(0, 8).map((c) => ({ name: clean(c.name, 12), work: clean(c.work, 200), where: clean(c.where, 200), effect: clean(c.effect, 300) }));
-  }
-  if ('showScene' in patch) s.showScene = clean(patch.showScene, 300);
 
   if (ctx.body.action === 'requestCheck') {
     const p = s.problem;
-    if (!s.initialRun) throw bad("먼저 '마을 고치기'에서 초기 마을을 실행해, 주민에게 실제로 일어난 일을 살펴본 뒤에 확인을 요청해 주세요.");
+    if (!s.initialRun) throw bad('먼저 초기 마을을 실행해, 주민에게 실제로 일어난 일을 살펴본 뒤에 확인을 요청해 주세요.');
     if (!p.statement || !p.clueLetter || !p.clueScreen) throw bad('문제 한 문장, 편지의 단서, 화면의 단서를 모두 적은 뒤에 확인을 요청해 주세요.');
     if (p.status === 'recheck' && !p.recheck) throw bad('다시 확인한 사실을 적은 뒤에 요청해 주세요.');
     if (confirmed(v)) throw bad('이미 확인을 받았어요.', 409);
@@ -567,8 +558,6 @@ on('GET', '/api/city', (ctx) => {
         cost: f ? state.cost : 0, limit: v.limit, isFinal: !!v.solve.versions.final,
         before: studentRun(v.solve.initialRun || simulate(v, [])),
         after: f ? studentRun(f.run) : null,
-        remaining: v.solve.second.remaining,
-        showScene: v.solve.showScene,
       };
     }),
   };
@@ -589,7 +578,7 @@ function teacherAll() {
     villages: ZONES.map((z) => {
       const v = db.villages[z];
       return {
-        ...v, step: solveStep(v), issues: validateVillage(v), warnings: letterWarnings(v),
+        ...v, step: solveStep(v), todo: teacherTodo(v), issues: validateVillage(v), warnings: letterWarnings(v),
         initialPreview: simulate(v, []),
       };
     }),
@@ -714,12 +703,16 @@ on('POST', '/api/teacher/reset', (ctx) => {
   const db = getDb();
   const scope = ctx.body.scope;
   if (scope === 'all') {
-    resetDb();
+    const aiTest = db.aiTest;       // 마을만 되돌린다. AI 연결(키와 연결 확인 결과)은 그대로 둔다.
+    resetDb().aiTest = aiTest;
+    saveDb();
   } else if (scope === 'solve') {
-    for (const z of ctx.body.zone ? [String(ctx.body.zone).toUpperCase()] : ZONES) if (db.villages[z]) db.villages[z].solve = emptySolve();
+    const zones = (ctx.body.zone ? [String(ctx.body.zone).toUpperCase()] : ZONES).filter((z) => db.villages[z]);
+    for (const z of zones) db.villages[z].solve = emptySolve();
+    db.reports = db.reports.filter((r) => !zones.includes(r.zone));
     saveDb();
   } else if (scope === 'blank') {
-    // 새 수업: 다섯 주제를 모둠에 겹치지 않게 무작위로 나누고 빈 제작 기록지를 준다
+    // 새 수업: 다섯 주제를 모둠에 겹치지 않게 무작위로 나누고 빈 마을을 준다
     const topics = Object.keys(TOPICS).sort(() => Math.random() - 0.5);
     ZONES.forEach((z, i) => {
       const old = db.villages[z];

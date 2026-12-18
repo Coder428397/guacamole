@@ -8,25 +8,16 @@ export function emptySolve() {
     working: [],                    // 지금 켜 둔 사업
     lastRun: null,                  // 마지막 시험 실행
     initialRun: null,               // 초기 마을 실행 기록
-    problem: {                      // 3차시 기록지 1·2
-      doing: '', letterClue: '', runResult: '', gap: '', unknown: '',
+    problem: {                      // 교사에게 확인받는 문제 한 문장과 단서 (나머지 기록은 종이 기록지에)
       statement: '', clueLetter: '', clueScreen: '',
       status: 'draft',              // draft → requested → ok | recheck → rechecked
       teacherNote: '', recheck: '', confirmedAt: null,
     },
-    compare: {                      // 3차시 기록지 3 (숫자 없는 저울)
-      a: { projects: [], helps: '' }, b: { projects: [], helps: '' },
-      chosen: '', value: '', why: '',
-    },
     versions: { first: null, final: null }, // { projects, run, savedAt }
     aiRun: null,                    // 4차시: AI 주민이 1차 수정본을 이용한 기록
-    analysis: { reasonDiff: '', aiDid: '', humanDoes: '' },
     complaint: null,                // 4차시 주민 편지 한 통
     cityLetter: null,               // 4차시 시청 편지 한 통 (교사가 직접 씀)
-    judgments: { complaint: null, city: null },
-    second: { changed: '', kept: '', why: '', remaining: '' },
-    contributions: [],
-    showScene: '',
+    judgments: { complaint: null, city: null }, // { decision, reason, at }
   };
 }
 
@@ -364,7 +355,7 @@ export function seedVillages() {
   return villages;
 }
 
-/** 새 마을(빈 제작 기록지) */
+/** 새 마을(아직 아무것도 만들지 않은 빈 마을) */
 export function blankVillage(zone, makerGroup, solverGroup, topic) {
   return {
     zone, makerGroup, solverGroup, topic, name: '', limit: 20, example: false,

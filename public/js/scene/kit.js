@@ -586,10 +586,46 @@ export class Stage {
   }
 
   _placeLabels() {
+    this._frames = (this._frames || 0) + 1;
+    const measure = this._frames % 15 === 1;
+    const bubbles = [];
     for (const l of this.labels) {
       const p = this.project(l.pos);
+      if (measure || !l.w) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+      l.px = p.x; l.x = p.x; l.y = p.y;
+      if (l.anchor === 'bottom' && l.w) bubbles.push(l);
+    }
+    // 말풍선끼리 겹치면 먼저 옆으로 벌리고, 그래도 겹치면(좁은 화면) 위쪽 것을 위로 올린다
+    const clampX = (l) => Math.min(Math.max(l.x, l.w / 2 + 6), Math.max(l.w / 2 + 6, this.w - l.w / 2 - 6));
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (let a = 0; a < bubbles.length; a++) {
+        for (let b = a + 1; b < bubbles.length; b++) {
+          const m = bubbles[a]; const n = bubbles[b];
+          const ox = (m.w + n.w) / 2 + 6 - Math.abs(n.x - m.x);
+          const oy = (m.h + n.h) / 2 + 6 - Math.abs((m.y - m.h / 2) - (n.y - n.h / 2));
+          if (ox <= 0 || oy <= 0) continue;
+          moved = true;
+          if (pass < 3 && ox <= oy * 2.5) {
+            const dir = n.x >= m.x ? 1 : -1;
+            m.x -= (ox / 2) * dir; n.x += (ox / 2) * dir;
+          } else {
+            (m.y <= n.y ? m : n).y -= oy;
+          }
+        }
+      }
+      for (const l of bubbles) l.x = clampX(l);
+      if (!moved) break;
+    }
+    for (const l of this.labels) {
+      const x = l.anchor !== 'topleft' && l.w ? clampX(l) : l.x;
       const shift = l.anchor === 'bottom' ? 'translate(-50%, calc(-100% - 10px))' : l.anchor === 'center' ? 'translate(-50%, -50%)' : '';
-      l.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) ${shift}`;
+      l.el.style.transform = `translate(${x.toFixed(1)}px, ${l.y.toFixed(1)}px) ${shift}`;
+      if (l.anchor === 'bottom') {
+        const lim = Math.max(0, l.w / 2 - 22);
+        const tail = Math.round(Math.min(lim, Math.max(-lim, l.px - x)));
+        if (tail !== l.tail) { l.tail = tail; l.el.style.setProperty('--tail', `${tail}px`); }
+      }
     }
   }
 
