@@ -77,7 +77,7 @@ const makers = {
 
 for (const [name, make] of Object.entries(makers)) {
   test(`${name}: 변경 번호가 같을 때만 저장한다`, async () => {
-    const { store } = make();
+    const { store, fake } = make();
     assert.deepEqual(await store.get('mmc:a'), { rev: 0, doc: null });
     assert.deepEqual(await store.put('mmc:a', { 이름: '나루', n: 1 }, 0), { ok: true, rev: 1 });
     assert.deepEqual(await store.put('mmc:a', { n: 2 }, 0), { ok: false, rev: 1 });
@@ -90,6 +90,8 @@ for (const [name, make] of Object.entries(makers)) {
       { rev: 1, doc: ['x'] },
     ]);
     assert.deepEqual(await store.revs(['mmc:a', 'mmc:b', 'mmc:none']), [2, 1, 0]);
+    assert.deepEqual(await store.peek(['mmc:b'], ['mmc:a', 'mmc:none']), { docs: [{ rev: 1, doc: ['x'] }], revs: [2, 0] });
+    if (fake) assert.deepEqual(JSON.parse(fake.requests.at(-1).init.body), ['MGET', 'mmc:b', 'mmc:b:rev', 'mmc:a:rev', 'mmc:none:rev']);
     assert.deepEqual(await store.getMany([]), []);
     await store.del(['mmc:a']);
     assert.deepEqual(await store.get('mmc:a'), { rev: 0, doc: null });
