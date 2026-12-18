@@ -1,4 +1,5 @@
 import { MODULES } from './villages/index.js';
+import { when } from './time.js';
 
 export function getModule(id) {
   const mod = MODULES[id];
@@ -142,9 +143,21 @@ export function runText(run) {
   for (const step of run?.trace ?? []) {
     parts.push(step.when, step.title, ...step.observed);
     for (const o of step.options) parts.push(o.label, o.result, o.why);
-    for (const e of step.events) parts.push(e.text);
+    for (const e of step.events) parts.push(when({ day: e.day ?? step.day, t: e.t ?? null }), e.text);
   }
   for (const o of run?.outcomes ?? []) parts.push(o.label, o.value);
   for (const n of run?.neighbors ?? []) parts.push(n.name, n.text);
   return parts.filter(Boolean).join('\n');
+}
+
+// 실행 기록 속 장면 목록. 첫 편지 작업실에서 편지에 담을 장면을 고를 때 쓴다.
+export function scenes(run) {
+  const list = [];
+  (run?.trace ?? []).forEach((step, i) => {
+    step.events.forEach((e, j) => {
+      const at = when({ day: e.day ?? step.day, t: e.t ?? null });
+      list.push({ key: `${i}.${j}`, when: at, text: e.text, line: at ? `${at} · ${e.text}` : e.text });
+    });
+  });
+  return list;
 }

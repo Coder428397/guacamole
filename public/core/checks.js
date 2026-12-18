@@ -2,6 +2,8 @@
 export const LIMITS = {
   first: { min: 2, max: 5, chars: 320 },
   resident: { min: 3, max: 7, chars: 480 },
+  // AI 주민이 행동을 고른 이유
+  why: { min: 1, max: 2, chars: 120 },
 };
 
 const POLITE_END = /(요|니다|니까|죠)[.!?…~"'”’)\s]*$/;
@@ -67,10 +69,10 @@ export function blocking(issues) {
   return issues.filter((issue) => issue.level === 'block');
 }
 
-// kind: 'first'(첫 편지) | 'resident'(주민 편지)
+// kind: 'first'(첫 편지) | 'resident'(주민 편지) | 'why'(행동을 고른 이유)
 // source: 입력·조건·실행 기록을 모은 글. 편지의 숫자는 여기에 있어야 한다.
 export function checkLetter(text, ctx = {}) {
-  const kind = ctx.kind === 'resident' ? 'resident' : 'first';
+  const kind = Object.hasOwn(LIMITS, ctx.kind ?? '') ? ctx.kind : 'first';
   const limit = LIMITS[kind];
   const body = String(text ?? '').trim();
   const issues = [];
@@ -83,7 +85,7 @@ export function checkLetter(text, ctx = {}) {
   }
   issues.push(...privacyIssues(body));
   const list = sentences(body);
-  if (list.length < limit.min) add('short', `문장을 ${limit.min}개 넘게 써 주세요.`);
+  if (list.length < limit.min) add('short', `문장을 ${limit.min}개 이상 써 주세요.`);
   if (list.length > limit.max) add('long', `문장을 ${limit.max}개 안으로 줄여 주세요.`);
   if (body.length > limit.chars) add('chars', `${limit.chars}자 안으로 줄여 주세요. 지금 ${body.length}자예요.`);
   const plain = list.find((s) => !POLITE_END.test(s));
