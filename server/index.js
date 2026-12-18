@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT, getDb, saveDb, resetDb, getSecrets, saveSecrets, logAi } from './store.js';
+import { ROOT, HOSTED, getDb, saveDb, resetDb, getSecrets, saveSecrets, logAi } from './store.js';
 import {
   simulate, conditionState, fmtCondValue, validateVillage, solveStep, parseTime, TOPICS, ZONES, PROPS,
 } from '../public/js/sim.js';
@@ -592,6 +592,7 @@ function teacherAll() {
       saved: { provider: (getSecrets().ai || {}).provider || 'auto', model: (getSecrets().ai || {}).model || '', baseUrl: (getSecrets().ai || {}).baseUrl || '' },
     },
     defaultPin: teacherPin() === '0000',
+    hosted: HOSTED,   // Vercel처럼 저장이 오래가지 않는 곳에서 돌고 있는가
   };
 }
 
@@ -805,6 +806,16 @@ function serveStatic(req, res, pathname) {
 }
 
 function readBody(req) {
+  // Vercel은 본문을 미리 읽어 req.body에 넣어 준다
+  try {
+    if (req.body !== undefined && req.body !== null) {
+      const b = req.body;
+      if (Buffer.isBuffer(b) || typeof b === 'string') return Promise.resolve(String(b).trim() ? JSON.parse(String(b)) : {});
+      return Promise.resolve(b);
+    }
+  } catch {
+    return Promise.reject(bad('보낸 내용을 읽을 수 없어요.'));
+  }
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
@@ -821,8 +832,12 @@ function readBody(req) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+/** 요청 하나를 처리한다. 내 컴퓨터에서는 아래 http 서버가, Vercel에서는 api/index.js가 부른다. */
+export async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost');
+  // Vercel의 주소 바꿔 쓰기(vercel.json)를 거치면 원래 경로가 __path로 온다
+  const moved = url.searchParams.get('__path');
+  if (moved !== null) { url.pathname = '/api/' + moved; url.searchParams.delete('__path'); }
   if (!url.pathname.startsWith('/api/')) return serveStatic(req, res, url.pathname);
   const send = (status, obj) => {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -847,9 +862,9 @@ const server = http.createServer(async (req, res) => {
     console.error(e);
     send(500, { error: '서버에서 문제가 생겼어요. 잠시 뒤에 다시 해 주세요.' });
   }
-});
+}
 
-server.listen(PORT, () => {
+if (!HOSTED) http.createServer(handle).listen(PORT, () => {
   const started = Object.values(getDb().villages).filter((v) => !v.solve.initialRun && (v.solve.versions.first || v.solve.lastRun));
   for (const v of started) fillInitialRun(v);
   if (started.length) saveDb();

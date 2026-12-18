@@ -103,6 +103,9 @@ export async function mount(root) {
   // ───────────────────────── 수업 진행: 다섯 마을과 지금 할 일 ─────────────────────────
   function tabClass() {
     const wrap = h('div');
+    if (data.hosted) {
+      wrap.append(h('div', { class: 'note', style: { marginBottom: '14px' } }, '이 주소는 체험용이에요. 한동안 아무도 쓰지 않으면 진행한 내용이 처음으로 돌아가요. 수업이나 발표에서는 선생님 컴퓨터에서 켠 주소(npm start)를 쓰는 편이 안전해요.'));
+    }
     if (!data.ai.ready) {
       wrap.append(h('div', { class: 'note coral row', style: { marginBottom: '14px' } }, 'AI가 아직 연결되지 않았어요. API 키를 넣어야 AI 주민이 편지를 써요.',
         h('button', { class: 'btn sm right', onclick: () => { tab = 'ai'; draw(); } }, 'AI 연결하러 가기')));
@@ -381,6 +384,7 @@ export async function mount(root) {
     wrap.append(h('div', { class: 'card sect' },
       h('h2', null, 'AI 연결', h('span', { class: `statusdot ${ai.test && ai.test.ok ? 'ok' : ai.ready ? 'wait' : 'bad'} right` },
         ai.test && ai.test.ok ? '연결됨' : ai.ready ? (ai.test ? '연결 실패' : '키 저장됨 · 연결 확인을 눌러 주세요') : '아직 연결 안 됨')),
+      data.hosted ? h('div', { class: 'note', style: { marginBottom: '10px' } }, '이 주소(Vercel)에서는 여기서 저장한 키가 오래 남지 않아요. Vercel 프로젝트의 환경 변수에 AI_PROVIDER와 AI_API_KEY를 넣어 두면 계속 연결돼요.') : null,
       h('p', { class: 'desc' }, 'API 키는 이 컴퓨터(서버)에만 저장되고 학생 기기로는 전달되지 않습니다. AI에는 가상 마을의 조건과 가상 주민의 목표, 실행 결과만 보냅니다. 비용 없이 쓰려면 Gemini(무료 등급)를 권합니다.'),
       !ai.ready && ai.reason && ai.hasKey ? h('div', { class: 'note coral', style: { marginBottom: '10px' } }, ai.reason) : null,
       h('div', { class: 'grid2' }, field('AI 종류', provider), field('API 키', key, ai.source && ai.keyMasked ? `지금 쓰는 설정의 출처: ${ai.source}` : '')),

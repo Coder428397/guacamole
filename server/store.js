@@ -1,13 +1,17 @@
 // 저장소 — data/db.json 한 파일. 수업 한 반(다섯 모둠) 규모라 이것으로 충분하다.
 // API 키는 data/secrets.json에 따로 둔다. data/ 폴더는 .gitignore에 들어 있어 저장소에 올라가지 않는다.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultDb, emptySolve } from './seed.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, '..');
-const DATA_DIR = process.env.DOTORI_DATA_DIR ? path.resolve(process.env.DOTORI_DATA_DIR) : path.join(ROOT, 'data');
+// Vercel에서는 프로젝트 폴더에 쓸 수 없어 임시 폴더(/tmp)를 쓴다. 함수가 쉬었다 켜지면 비워진다.
+export const HOSTED = !!process.env.VERCEL;
+const DATA_DIR = process.env.DOTORI_DATA_DIR ? path.resolve(process.env.DOTORI_DATA_DIR)
+  : HOSTED ? path.join(os.tmpdir(), 'dotori-data') : path.join(ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SECRET_FILE = path.join(DATA_DIR, 'secrets.json');
 
