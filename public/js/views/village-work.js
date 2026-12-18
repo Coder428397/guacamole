@@ -7,6 +7,11 @@ const costOf = (v, ids) => v.projects.filter((p) => ids.includes(p.id)).reduce((
 const confirmed = (v) => ['ok', 'rechecked'].includes(v.solve.problem.status);
 const bothJudged = (v) => !!(v.solve.judgments.complaint && v.solve.judgments.city);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+/** 처음(초기 마을)과 행동이 달라진 주민 수 */
+function changedCount(run, base) {
+  if (!run || !base) return 0;
+  return run.residents.filter((r) => { const b = base.residents.find((x) => x.id === r.id); return b && (b.chosenId !== r.chosenId); }).length;
+}
 const factClass = (f) => (/늦음/.test(f) ? 'late' : /남음/.test(f) ? 'ok' : '');
 
 /** 지금 사업을 켜고 끌 수 있는가 — 안 되면 까닭을 돌려준다 */
@@ -104,7 +109,12 @@ export function renderWork(ctx, el) {
   const res = h('div', { class: 'card pad' });
   res.append(h('div', { class: 'panel-h' }, h('h3', null, '실행 결과'),
     run && !fresh ? h('small', { class: 'overtext' }, '사업을 바꿨어요 · 다시 실행해 보세요') : null));
-  if (run) res.append(h('div', { class: 'stack tight', style: { opacity: fresh ? 1 : 0.5 } }, run.residents.map((r) => runRow(r, { base: run.projects.length ? s.initialRun : null }))));
+  const base = s.initialRun || ctx.tryBase;
+  if (run && fresh && run.projects.length && base) {
+    const n = changedCount(run, base);
+    res.append(h('div', { class: `note ${n ? 'teal' : ''}`, style: { marginBottom: '10px' } }, n ? `주민 ${n}명의 행동이 처음과 달라졌어요.` : '주민들의 행동이 처음과 같아요.'));
+  }
+  if (run) res.append(h('div', { class: 'stack tight', style: { opacity: fresh ? 1 : 0.5 } }, run.residents.map((r) => runRow(r, { base: run.projects.length ? base : null }))));
   else res.append(h('p', { class: 'muted' }, '실행하면 주민들이 한 행동과 걸린 시간이 여기에 나와요.'));
   scroll.append(res);
 
@@ -116,16 +126,26 @@ export function renderWork(ctx, el) {
   foot.append(h('div', { class: 'row' },
     h('button', { class: `btn big grow ${ctx.canEdit ? '' : 'teal'}`, disabled: over, onclick: async (e) => {
       await busy(e.currentTarget, async () => {
+        if (!ctx.canEdit && !ctx.tryBase) ctx.tryBase = (await post(`/api/village/${ctx.zone}/run`, { projects: [] })).run;
         const out = await post(`/api/village/${ctx.zone}/run`, { projects: ctx.working });
         if (ctx.canEdit) ctx.apply((await get(`/api/village/${ctx.zone}`)).village, { keepDraft: true });
         else ctx.tryRun = out.run;
         ctx.showRun(out.run, { hop: true });
+        const n = changedCount(out.run, ctx.v.solve.initialRun || ctx.tryBase);
+        toast(!ctx.working.length ? '초기 마을을 실행했어요. 실행 결과를 봐요.' : n ? `실행했어요. 주민 ${n}명의 행동이 달라졌어요.` : '실행했어요. 주민들의 행동은 처음과 같아요.', n ? 'good' : '');
+        ctx.justRan = true;
         rerender();
       });
     } }, icon('play', 18), '실행해 보기'),
     ctx.canEdit ? h('button', { class: 'btn coral big grow', disabled: !canSave, onclick: (e) => save(ctx, which, e.currentTarget) },
       icon('save', 18), `${name}${s.versions[which] ? ' 다시' : ''} 저장`) : null));
-  scroll.scrollTop = keepScroll;
+  if (ctx.justRan) {
+    // 방금 실행했으면 결과가 보이도록 패널을 내리고 잠깐 강조한다
+    ctx.justRan = false;
+    res.classList.add('flash');
+    scroll.scrollTop = keepScroll;
+    requestAnimationFrame(() => scroll.scrollTo({ top: res.offsetTop - scroll.offsetTop - 4, behavior: 'smooth' }));
+  } else scroll.scrollTop = keepScroll;
 }
 
 async function save(ctx, which, button) {

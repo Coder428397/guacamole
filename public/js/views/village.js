@@ -66,6 +66,8 @@ export async function mount(root, zoneArg) {
     view: canEdit ? 'work' : latestSaved(),   // 'work'(고치는 중) | 'initial' | 'first' | 'final'
     shownRun: null,
     tryRun: null,            // 구경하는 화면에서 저장 없이 실행해 본 결과
+    tryBase: null,           // 구경하는 화면에서 견줄 초기 마을 실행 결과
+    justRan: false,          // 방금 실행했는가 (결과가 보이게 패널을 내려 준다)
     right: null,             // 'first' | 'complaint' | 'city'
     left: false,
     draft: null,
@@ -150,6 +152,9 @@ export async function mount(root, zoneArg) {
     if (!opt) return null;
     if (opt.onTime === true) return { text: `${opt.spare}분 남음`, cls: 'ok' };
     if (opt.onTime === false) return { text: `${opt.late}분 늦음`, cls: 'late' };
+    const base = v.solve.initialRun || ctx.tryBase;
+    const rb = base && base !== run ? base.residents.find((x) => x.id === residentId) : null;
+    if (rb && rb.chosenId !== rr.chosenId) return { text: '행동이 달라졌어요', cls: 'ok' };
     return null;
   }
 
@@ -164,7 +169,8 @@ export async function mount(root, zoneArg) {
       add(el, [
         h('span', { class: 'ico' }, icon(st.cls === 'done' ? 'check' : st.kind ? 'mail' : 'user', 16, 2.4)),
         r.name,
-        st.text ? h('small', null, st.text) : fact ? h('span', { class: `fact ${fact.cls}` }, fact.text) : null]);
+        st.text ? h('small', null, st.text) : null,
+        fact ? h('span', { class: `fact ${fact.cls}` }, fact.text) : null]);
       scene.setMail(r.id, st.cls === 'new');
     }
   }

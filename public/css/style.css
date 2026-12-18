@@ -296,6 +296,8 @@ textarea.inp { resize: vertical; min-height: 64px; line-height: 1.5; }
 .side-foot { flex: none; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .side-foot .row { gap: 8px; }
 .side-foot .btn.big { min-width: 0; padding-left: 10px; padding-right: 10px; }
+.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--teal), var(--shadow); } 100% { box-shadow: var(--shadow); } }
 .foot-hint { font-size: 14.5px; font-weight: 700; color: #8a6717; text-align: center; }
 .panel-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
 .panel-h h3 { font-size: 20px; font-weight: 800; }
