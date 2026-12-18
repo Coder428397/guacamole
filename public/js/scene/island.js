@@ -1,10 +1,10 @@
-// 섬 화면 — 다섯 구역(A~E)이 놓인 섬. 목업 1번.
+// 섬 화면 — 다섯 마을 자리(A~E)가 놓인 섬. 목업 1번.
 import {
   THREE, Stage, PAL, rng, mat, flat, box, cyl, cone, house, apartment, roundTree, pineTree, bush, rock, flower, ribbon, slab, landmass,
 } from './kit.js';
 import { ZONE_COLOR } from '../ui.js';
 
-// 구역 바닥의 가운데 자리
+// 마을 자리 바닥의 가운데
 export const ZONE_POS = {
   A: [-6.6, -4.3], B: [-7.6, 0.7], C: [0.0, 1.4], D: [6.0, -0.9], E: [1.4, -5.1],
 };
@@ -29,7 +29,7 @@ function insideOutline(x, z, scale) {
 
 const ROOFS = [PAL.red, PAL.yellow, PAL.blue, PAL.purple, PAL.teal];
 
-// 구역마다 건물 놓는 방식: [종류, x, z, 지붕색 번호, 크기]
+// 마을 자리마다 건물 놓는 방식: [종류, x, z, 지붕색 번호, 크기]
 const LAYOUT = {
   A: [['h', -1.3, -0.6, 0], ['h', 1.2, -0.7, 1], ['h', -1.4, 0.75, 3], ['h', -0.1, 0.8, 2], ['t', 0.1, -0.7], ['t', 1.5, 0.6], ['t', 0.9, 0.9]],
   B: [['h', -1.5, -0.7, 4], ['h', 0.1, -0.8, 1], ['a', -0.3, 0.35, 1, 4], ['h', -1.6, 0.7, 2], ['t', 1.3, -0.5], ['t', 1.7, -0.2], ['t', 1.4, 0.8], ['t', 1.8, 0.95]],
@@ -119,7 +119,7 @@ export class IslandScene extends Stage {
       for (let i = 0; i <= 20; i++) this.pathPts.push(curve.getPoint(i / 20));
     }
 
-    // 구역
+    // 마을 자리
     for (const key of Object.keys(ZONE_POS)) {
       const g = new THREE.Group();
       const col = ZONE_COLOR[key];
@@ -216,7 +216,7 @@ export class IslandScene extends Stage {
     this.boat = boat;
   }
 
-  /** 구역 이름표가 뜰 자리 */
+  /** 마을 이름표가 뜰 자리 */
   labelPos(zone) {
     const [x, z] = ZONE_POS[zone];
     return new THREE.Vector3(x, 1.9, z - 1.45);
@@ -243,7 +243,7 @@ export class IslandScene extends Stage {
     if (this.onHover) this.onHover(zone);
   }
 
-  /** 밖에서(이름표에 마우스를 올렸을 때) 들뜬 구역을 정한다 */
+  /** 밖에서(이름표에 마우스를 올렸을 때) 들뜬 마을 자리를 정한다 */
   lift(zone) {
     this.lifted = zone;
   }

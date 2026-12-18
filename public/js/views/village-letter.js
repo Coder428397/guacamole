@@ -17,7 +17,7 @@ function letterPages(ctx, kind) {
     const src = c.source === 'ai' ? 'AI 주민이 쓴 편지 · 실행 기록과 대조를 마쳤어요' : '연결이 끊겨 선생님이 확인한 대체 편지예요';
     return c.parts.map((p) => ({ hello: to, body: p.changed, sub: p.still, bye: `${v.name} ${p.name} 드림`, src }));
   }
-  return [{ hello: `${v.solverGroup}모둠에게,`, body: v.solve.cityLetter.text, bye: '도토리시청 드림', src: '선생님이 화면을 보고 직접 쓴 편지예요' }];
+  return [{ hello: `${v.solverGroup}모둠에게,`, body: v.solve.cityLetter.text, bye: '도토리 시청 드림', src: '선생님이 화면을 보고 직접 쓴 편지예요' }];
 }
 
 /** 편지 확인 화면 — 편지지 한 장씩 넘겨 읽는다 */
@@ -114,7 +114,7 @@ function letterCard(ctx, kind) {
       c.source === 'ai' ? `AI 주민이 씀 · 실행 기록과 대조 ${c.check && c.check.tries > 1 ? `(${c.check.tries}번째에 통과)` : '통과'}` : '교사가 확인한 대체 편지')));
   } else {
     card.append(sec('blue', '선생님이 화면을 보고 쓴 질문', v.solve.cityLetter.text));
-    from = '도토리시청 드림';
+    from = '도토리 시청 드림';
   }
   card.append(h('div', { class: 'lfoot' },
     h('b', null, from),

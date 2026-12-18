@@ -1,6 +1,6 @@
 // 교사실 — 마을 검토, 문제 확인, 시청 편지, 대체 편지 확인, 신고와 AI 기록, AI 연결
 import { get, post, session } from '../api.js';
-import { h, clear, icon, toast, field, input, textarea, select, toggle, acorn, busy, confirmBox, ZONE_COLOR, DECISION, when } from '../ui.js';
+import { h, clear, icon, toast, field, input, textarea, select, toggle, acorn, busy, confirmBox, ZONE_COLOR, DECISION, when, villageName, villageMark, josa } from '../ui.js';
 import { go, askTeacher, leaveTeacher } from '../nav.js';
 import { chosenOption, optionFacts, TOPICS } from '../sim.js';
 
@@ -41,7 +41,7 @@ export async function mount(root) {
       h('button', { class: 'card backbtn', onclick: () => go('#/island') }, icon('back', 20, 2.6), '섬으로'),
       h('div', { class: 'card titlecard grow' },
         h('div', { class: 'logo' }, icon('gear', 30, 2.2)),
-        h('div', null, h('h1', null, '교사실'), h('p', null, '도토리시에서 온 편지 · 검토와 확인은 여기서')))),
+        h('div', null, h('h1', null, '교사실'), h('p', null, '도토리에서 온 편지 · 검토와 확인은 여기서')))),
     tabsEl, body);
 
   const act = async (path, payload, okMsg) => {
@@ -77,12 +77,12 @@ export async function mount(root) {
     page.scrollTop = keep;
   }
 
-  const zbadge = (z) => h('span', { class: 'zbadge', style: { background: ZONE_COLOR[z].main } }, z);
+  const zbadge = (z) => h('span', { class: 'zbadge', title: villageName(byZone(z)), style: { background: ZONE_COLOR[z].main } }, villageMark(byZone(z)));
   const statusDot = (v) => h('span', { class: `statusdot ${STATUS[v.status][0]}` }, STATUS[v.status][1]);
   const zonePicker = (filter) => h('div', { class: 'row wrap', style: { marginBottom: '14px' } }, V().map((v) => h('button', {
     class: `btn sm ${zone === v.zone ? 'teal' : ''}`,
     onclick: () => { zone = v.zone; sessionStorage.setItem('dotori.tzone', zone); draw(); },
-  }, `구역 ${v.zone} · ${v.name || '이름 없음'}`, filter && filter(v) ? h('span', { class: 'tag coral' }, '할 일') : null)));
+  }, villageName(v), filter && filter(v) ? h('span', { class: 'tag coral' }, '할 일') : null)));
 
   function runList(run, { judge = true } = {}) {
     if (!run) return h('p', { class: 'muted small' }, '실행 기록이 없어요.');
@@ -112,12 +112,12 @@ export async function mount(root) {
       wrap.append(h('div', { class: 'card sect' }, h('h2', null, '지금 할 일'),
         h('div', { class: 'stack tight' }, todo.map(([text, key]) => h('button', { class: 'note', style: { textAlign: 'left', cursor: 'pointer' }, onclick: () => { tab = key; draw(); } }, text, ' →')))));
     }
-    const t = h('table', { class: 't' }, h('tr', null, ['구역', '마을', '제작 → 해결', '주제 (교사만 봄)', '상태', '해결 모둠의 단계', '도토리 (1차 / 최종 / 한도)', ''].map((x) => h('th', null, x))));
+    const t = h('table', { class: 't' }, h('tr', null, ['', '마을', '제작 → 해결', '주제 (교사만 봄)', '상태', '해결 모둠의 단계', '도토리 (1차 / 최종 / 한도)', ''].map((x) => h('th', null, x))));
     for (const v of V()) {
       const s = v.solve;
       t.append(h('tr', null,
         h('td', null, zbadge(v.zone)),
-        h('td', null, h('b', null, v.name || '이름 없음'), v.example ? h('div', { class: 'small muted' }, '예시 마을') : null),
+        h('td', null, h('b', null, villageName(v)), v.example ? h('div', { class: 'small muted' }, '예시 마을') : null),
         h('td', { class: 'nowrap' }, `${v.makerGroup}모둠 → ${v.solverGroup}모둠`),
         h('td', null, `${TOPICS[v.topic].no} ${TOPICS[v.topic].label}`),
         h('td', null, statusDot(v)),
@@ -129,7 +129,7 @@ export async function mount(root) {
     const limits = V().reduce((a, v) => a + v.limit, 0);
     wrap.append(h('div', { class: 'card sect' }, h('h2', null, '다섯 마을'), h('div', { style: { overflowX: 'auto' } }, t),
       h('div', { class: 'row wrap', style: { marginTop: '12px' } },
-        h('span', { class: 'lbl' }, '도토리시 전체 예산'), acorn(data.settings.budgetTotal),
+        h('span', { class: 'lbl' }, '도토리 전체 예산'), acorn(data.settings.budgetTotal),
         h('span', { class: 'lbl' }, '마을별 한도의 합'), acorn(limits),
         h('span', { class: 'lbl' }, '최종본에 남은 사업비'), acorn(used))));
 
@@ -138,7 +138,7 @@ export async function mount(root) {
     wrap.append(h('div', { class: 'card sect' }, h('h2', null, '수업 전 설정'),
       h('p', { class: 'desc' }, '다섯 모둠이 동시에 작업할 수 있도록 마을별 사용 한도를 미리 정해 둡니다. 시험한 안을 취소하면 비용은 되돌아가고, 최종본에 남은 사업비만 합산합니다.'),
       h('div', { class: 'row wrap', style: { marginBottom: '14px' } },
-        V().map((v) => { limitInputs[v.zone] = input(v.limit, { type: 'number', min: 0, max: 100, class: 'inp sm', style: { width: '74px' } }); return h('label', { class: 'row', style: { gap: '6px' } }, zbadge(v.zone), limitInputs[v.zone]); }),
+        V().map((v) => { limitInputs[v.zone] = input(v.limit, { type: 'number', min: 0, max: 100, class: 'inp sm', style: { width: '74px' } }); return h('label', { class: 'row', style: { gap: '6px' } }, zbadge(v.zone), h('span', { class: 'small' }, villageName(v)), limitInputs[v.zone]); }),
         h('button', { class: 'btn sm teal', onclick: () => act('/api/teacher/settings', { limits: Object.fromEntries(Object.entries(limitInputs).map(([z, el]) => [z, el.value])) }, '한도를 저장했어요.') }, '한도 저장')),
       h('div', { class: 'row wrap', style: { marginBottom: '14px' } },
         h('span', { class: 'lbl' }, '제작 모둠과 해결 모둠 배정'),
@@ -168,7 +168,7 @@ export async function mount(root) {
     const payload = (action) => ({ zone: v.zone, checks, note: note.value, changes: changes.value, letterText: letter.value, action });
 
     wrap.append(h('div', { class: 'card sect' },
-      h('h2', null, zbadge(v.zone), `${v.name || '이름 없는 마을'}`, h('span', { class: 'right' }, statusDot(v))),
+      h('h2', null, zbadge(v.zone), villageName(v), h('span', { class: 'right' }, statusDot(v))),
       h('p', { class: 'desc' }, `${v.makerGroup}모둠 제작 → ${v.solverGroup}모둠 해결 · 주제 ${TOPICS[v.topic].no} ${TOPICS[v.topic].label}`),
       v.issues.length ? h('div', { class: 'note coral', style: { marginBottom: '12px' } }, '아직 빠진 것: ', v.issues.join(' / ')) : null,
       h('div', { class: 'grid2' },
@@ -205,7 +205,7 @@ export async function mount(root) {
         h('input', { type: 'checkbox', checked: checks[i], onchange: (e) => { checks[i] = e.target.checked; } }), h('span', null, text)))),
       h('div', { class: 'grid2' }, field('수정 사항', changes), field('제작 모둠에게 남길 말', note)),
       h('div', { class: 'row wrap', style: { marginTop: '14px' } },
-        h('button', { class: 'btn teal', onclick: () => act('/api/teacher/review', payload('approve'), `구역 ${v.zone}를 배부 가능으로 승인했어요.`) }, icon('check', 18), v.status === 'approved' ? '고친 내용 저장 (배부 유지)' : '배부 가능으로 승인'),
+        h('button', { class: 'btn teal', onclick: () => act('/api/teacher/review', payload('approve'), `${josa(villageName(v), '을', '를')} 배부 가능으로 승인했어요.`) }, icon('check', 18), v.status === 'approved' ? '고친 내용 저장 (배부 유지)' : '배부 가능으로 승인'),
         h('button', { class: 'btn', onclick: () => act('/api/teacher/review', payload('save'), '저장했어요.') }, '저장만 하기'),
         v.status !== 'approved' || !v.solve.letterRead ? h('button', { class: 'btn', onclick: () => act('/api/teacher/review', payload('return'), '제작 모둠에 돌려보냈어요.') }, '돌려보내기') : null)));
     return wrap;

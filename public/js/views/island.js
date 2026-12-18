@@ -1,6 +1,6 @@
-// 메인 화면 — 섬과 다섯 구역 (목업 1번)
+// 메인 화면 — 섬과 다섯 마을 (목업 1번)
 import { get, post, session } from '../api.js';
-import { h, clear, icon, toast, ZONE_COLOR } from '../ui.js';
+import { h, clear, icon, toast, ZONE_COLOR, villageName, villageMark, josa } from '../ui.js';
 import { go, askGroup, askTeacher, leaveTeacher } from '../nav.js';
 import { IslandScene, ZONE_POS } from '../scene/island.js';
 
@@ -43,8 +43,8 @@ export async function mount(root) {
         onmouseleave: () => scene.lift && scene.lift(null),
         onclick: () => enter(zone),
       },
-      h('span', { class: 'dot', style: { background: ZONE_COLOR[zone].main } }, zone),
-      `구역 ${zone}`,
+      h('span', { class: 'dot', style: { background: ZONE_COLOR[zone].main } }, villageMark(v)),
+      villageName(v),
       h('small', null, relText(v)),
       n && v.rel === 'solver' ? h('span', { class: 'n' }, `새 편지 ${n}`) : null);
       chips[zone] = el;
@@ -59,7 +59,7 @@ export async function mount(root) {
     if (!zone) { card.classList.add('hidden'); return; }
     const v = byZone()[zone];
     clear(card);
-    const title = v.name ? `구역 ${zone} · ${v.name}` : `구역 ${zone}`;
+    const title = villageName(v);
     card.append(h('h3', null, h('i', { style: { background: ZONE_COLOR[zone].main } }), title));
     const line = (...kids) => h('p', null, ...kids);
     const enterBtn = (text, cls = 'teal') => h('button', { class: `btn ${cls} block`, onclick: () => enter(zone) }, text);
@@ -119,7 +119,7 @@ export async function mount(root) {
   const tl = h('div', { class: 'hud tl' },
     h('div', { class: 'card titlecard' },
       h('div', { class: 'logo' }, icon('home', 32, 2.4)),
-      h('div', null, h('h1', null, '마을 민원 창구'), h('p', null, 'SDG 11 · 도토리시의 다섯 마을'))));
+      h('div', null, h('h1', null, '마을 민원 창구'), h('p', null, 'SDG 11 · 도토리의 다섯 마을'))));
 
   const tr = h('div', { class: 'hud tr' });
   function buildTopRight() {
@@ -162,10 +162,10 @@ export async function mount(root) {
   const bc = h('div', { class: 'hud bc' }, hint);
   function buildHint() {
     const mine = state.villages.find((v) => v.rel === 'solver');
-    hint.textContent = teacher ? '구역을 누르면 그 마을로 들어가요 · 검토와 확인은 교사실에서 해요'
+    hint.textContent = teacher ? '마을을 누르면 그 마을로 들어가요 · 검토와 확인은 교사실에서 해요'
       : !session.group ? '오른쪽 위에서 모둠을 먼저 골라 주세요'
-        : mine && mine.status === 'approved' ? `구역 ${mine.zone}를 눌러 우리가 고칠 마을로 들어가요`
-          : '우리 모둠이 만든 구역을 눌러 마을을 만들어요';
+        : mine && mine.status === 'approved' ? `${josa(villageName(mine), '을', '를')} 눌러 들어가요 · 우리가 고칠 마을이에요`
+          : '우리가 만든 마을을 눌러 제작 기록지를 열어요';
   }
 
   root.append(tl, tr, bl, bc);

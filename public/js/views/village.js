@@ -1,6 +1,6 @@
 // 마을 화면 (목업 2·3번) — 우체통, 아래 띠, 지금 할 일
 import { get, post, session } from '../api.js';
-import { h, clear, icon, toast, modal, ZONE_COLOR } from '../ui.js';
+import { h, clear, icon, toast, modal, ZONE_COLOR, villageName, villageMark } from '../ui.js';
 import { go } from '../nav.js';
 import { VillageScene } from '../scene/village.js';
 import { chosenOption, optionFacts } from '../sim.js';
@@ -96,9 +96,9 @@ export async function mount(root, zoneArg) {
     h('div', { class: 'hud tl' },
       h('button', { class: 'card backbtn', onclick: () => go('#/island') }, icon('back', 20, 2.6), '섬으로'),
       h('div', { class: 'card titlecard' },
-        h('div', { class: 'logo z', style: { background: color.main } }, zone),
+        h('div', { class: 'logo z', style: { background: color.main } }, villageMark(v)),
         h('div', null,
-          h('h1', null, `구역 ${zone} · ${v.name}`),
+          h('h1', null, villageName(v)),
           h('p', null, v.rel === 'solver' ? `${v.solverGroup}모둠 · 우리가 고치는 마을`
             : v.rel === 'teacher' ? `교사 화면 · ${v.makerGroup}모둠 제작 → ${v.solverGroup}모둠 해결`
               : `${v.solverGroup}모둠이 고친 마을 · 구경하는 중`)))),

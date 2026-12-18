@@ -1,6 +1,6 @@
 // 2차시 — 우리 모둠이 만드는 마을 (제작 기록지 · 제작 모둠과 교사만 열람)
 import { get, post, put, session } from '../api.js';
-import { h, clear, icon, toast, field, input, textarea, select, acorn, busy, confirmBox, ZONE_COLOR } from '../ui.js';
+import { h, clear, icon, toast, field, input, textarea, select, acorn, busy, confirmBox, ZONE_COLOR, villageMark } from '../ui.js';
 import { go } from '../nav.js';
 import { chosenOption, optionFacts, PROPS } from '../sim.js';
 
@@ -35,7 +35,7 @@ export async function mount(root, zoneArg) {
   inner.append(h('div', { class: 'page-top' },
     h('button', { class: 'card backbtn', onclick: () => go('#/island') }, icon('back', 20, 2.6), '섬으로'),
     h('div', { class: 'card titlecard grow' },
-      h('div', { class: 'logo z', style: { background: ZONE_COLOR[zone].main } }, zone),
+      h('div', { class: 'logo z', style: { background: ZONE_COLOR[zone].main } }, villageMark(v)),
       h('div', null, h('h1', null, '우리 모둠이 만드는 마을'), h('p', null, `${v.makerGroup}모둠 제작 기록지 · ${v.solverGroup}모둠이 고칠 마을 · 제작 모둠과 선생님만 볼 수 있어요`))),
     saveBtn));
   const body = h('div');

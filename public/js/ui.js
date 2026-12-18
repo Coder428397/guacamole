@@ -162,6 +162,27 @@ export async function busy(button, fn) {
   }
 }
 
+/** 화면에 적을 마을 이름. 아직 이름이 없으면(만드는 중이거나 검토 전) 그 사정을 적는다. */
+export function villageName(v) {
+  const n = String((v && v.name) || '').trim();
+  if (n) return n;
+  return v && v.status && v.status !== 'approved' ? '준비 중인 마을' : '이름 없는 마을';
+}
+
+/** 색 배지에 넣는 한 글자: 마을 이름의 첫 글자 */
+export function villageMark(v) {
+  const n = String((v && v.name) || '').trim();
+  return n ? [...n][0] : '?';
+}
+
+/** 받침에 따라 조사를 고른다: josa('나루마을', '을', '를') → '나루마을을' */
+export function josa(word, withBatchim, without) {
+  const w = String(word || '').trim();
+  const code = w.charCodeAt(w.length - 1);
+  if (!(code >= 0xac00 && code <= 0xd7a3)) return `${w}${withBatchim}(${without})`;
+  return w + ((code - 0xac00) % 28 ? withBatchim : without);
+}
+
 export const DECISION = { accept: '수용', partial: '일부 수용 (조정)', reject: '거부' };
 
 export function when(iso) {

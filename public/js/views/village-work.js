@@ -236,7 +236,7 @@ export function openConditions(ctx) {
       t,
       h('div', null, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, '이 마을의 주민'), people),
       pt,
-      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '이 마을의 도토리 한도'), acorn(v.limit), h('span', { class: 'small muted' }, '도토리시 전체 예산은 100도토리예요.'))),
+      h('div', { class: 'row' }, h('span', { class: 'lbl' }, '이 마을의 도토리 한도'), acorn(v.limit), h('span', { class: 'small muted' }, '도토리 전체 예산은 100도토리예요.'))),
   });
 }
 

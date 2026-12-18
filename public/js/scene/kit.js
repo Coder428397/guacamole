@@ -460,7 +460,7 @@ export function ribbon(points, width, color, y) {
   return m;
 }
 
-/** 모서리가 둥근 판 (구역 바닥) */
+/** 모서리가 둥근 판 (마을 자리 바닥) */
 export function slab(w, d, r, hgt, color) {
   const s = new THREE.Shape();
   const x = -w / 2, y = -d / 2;

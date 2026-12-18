@@ -1,5 +1,5 @@
 // 판단 기록지 — 수업안의 3차시·4차시 해결 모둠 기록지와 5차시 기여 기록을 화면으로 옮긴 것
-import { h, clear, icon, toast, modal, field, input, textarea, acorn, DECISION } from '../ui.js';
+import { h, clear, icon, toast, modal, field, input, textarea, acorn, DECISION, villageMark } from '../ui.js';
 import { chosenOption, optionFacts } from '../sim.js';
 import { runRow } from './village-work.js';
 
@@ -19,7 +19,7 @@ export function openSheet(ctx, tab) {
   const body = h('div');
   const m = modal({
     title: `판단 기록지 · ${v.name}`, size: 'wide', tabs, body,
-    lead: h('span', { class: 'zbadge', style: { background: ctx.color.main } }, ctx.zone),
+    lead: h('span', { class: 'zbadge', style: { background: ctx.color.main } }, villageMark(v)),
     onClose: () => ctx.paint(),
   });
 

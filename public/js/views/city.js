@@ -1,6 +1,6 @@
 // 6차시 — 다섯 마을을 함께 읽기 (열린 과제 · 섬 전체 탐구)
 import { get, session } from '../api.js';
-import { h, icon, acorn, ZONE_COLOR } from '../ui.js';
+import { h, icon, acorn, ZONE_COLOR, villageName, villageMark } from '../ui.js';
 import { go } from '../nav.js';
 import { chosenOption, optionFacts } from '../sim.js';
 
@@ -26,7 +26,7 @@ export async function mount(root) {
     h('div', { class: 'card titlecard grow' },
       h('div', { class: 'logo' }, icon('city', 30, 2.2)),
       h('div', null, h('h1', null, '다섯 마을을 함께 읽기'), h('p', null, '다섯 마을에는 첫 시간에 배운 개념이 어떻게 나타났을까?'))),
-    h('div', { class: 'card titlecard' }, h('div', null, h('p', null, '도토리시 전체 예산'), h('h1', { style: { fontSize: '20px' } }, acorn(used, ` / ${data.budgetTotal}`))))));
+    h('div', { class: 'card titlecard' }, h('div', null, h('p', null, '도토리 전체 예산'), h('h1', { style: { fontSize: '20px' } }, acorn(used, ` / ${data.budgetTotal}`))))));
 
   inner.append(h('div', { class: 'note teal', style: { marginBottom: '16px' } },
     '마을마다 네 가지를 짚어요: ① 처음의 생활 변화 ② 관련 개념 ③ 적용한 해결책 ④ 남아 있는 문제. 도시에서 일자리가 늘었을 때 도시 주택가와 인근 촌락에서 어떤 변화가 함께 나타날지, 서로 영향을 주는 마을을 연결해 보세요.'));
@@ -44,8 +44,8 @@ export async function mount(root) {
     const people = v.before ? v.before.residents : [];
     grid.append(h('div', { class: 'card pad', style: { borderTop: `8px solid ${c.main}` } },
       h('div', { class: 'row', style: { marginBottom: '8px' } },
-        h('span', { class: 'zbadge', style: { background: c.main } }, v.zone),
-        h('div', { class: 'grow' }, h('b', { style: { fontSize: '18px' } }, v.name), h('div', { class: 'small muted' }, `${v.makerGroup}모둠 제작 · ${v.solverGroup}모둠 해결`)),
+        h('span', { class: 'zbadge', style: { background: c.main } }, villageMark(v)),
+        h('div', { class: 'grow' }, h('b', { style: { fontSize: '18px' } }, villageName(v)), h('div', { class: 'small muted' }, `${v.makerGroup}모둠 제작 · ${v.solverGroup}모둠 해결`)),
         h('button', { class: 'btn sm', onclick: () => go(`#/village/${v.zone}`) }, '마을 열기')),
       h('div', { class: 'stack tight' },
         h('div', null, h('span', { class: 'tag orange' }, '① 처음의 생활 변화'), h('p', { class: 'small', style: { marginTop: '4px', lineHeight: 1.6 } }, `“${v.firstLetter}” — ${v.sender}`)),

@@ -381,7 +381,7 @@ export function blankVillage(zone, makerGroup, solverGroup, topic) {
 export function defaultDb() {
   return {
     settings: {
-      budgetTotal: 100,       // 도토리시 전체 예산
+      budgetTotal: 100,       // 도토리 전체 예산
       islandOpen: false,      // 6차시 '섬 전체 탐구' 열림 여부
       showOpen: false,        // 5차시 시연: 다른 모둠 마을 보기 허용
     },

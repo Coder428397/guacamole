@@ -1,4 +1,4 @@
-// 도토리시에서 온 편지 — 수업용 서버
+// 도토리에서 온 편지 — 수업용 서버
 // 교사 노트북에서 `npm start`로 띄우면 같은 와이파이의 학생 기기가 접속해 함께 쓴다.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -53,7 +53,7 @@ const numOrUndef = (v, lo, hi) => {
 
 function getVillage(zone) {
   const v = getDb().villages[String(zone || '').toUpperCase()];
-  if (!v) throw bad('없는 구역이에요.', 404);
+  if (!v) throw bad('없는 마을이에요.', 404);
   return v;
 }
 
@@ -698,7 +698,7 @@ on('POST', '/api/teacher/settings', (ctx) => {
     const next = {};
     for (const z of ZONES) next[z] = toInt(b.limits[z], 0, 100, db.villages[z].limit);
     const total = ZONES.reduce((s, z) => s + next[z], 0);
-    if (total > db.settings.budgetTotal) throw bad(`마을별 한도의 합(${total})이 도토리시 전체 예산 ${db.settings.budgetTotal}도토리를 넘어요.`);
+    if (total > db.settings.budgetTotal) throw bad(`마을별 한도의 합(${total})이 도토리 전체 예산 ${db.settings.budgetTotal}도토리를 넘어요.`);
     for (const z of ZONES) db.villages[z].limit = next[z];
   }
   if (b.shift) {
@@ -872,7 +872,7 @@ server.listen(PORT, () => {
   }
   const ai = aiStatus();
   const nets = Object.values(os.networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => n.address);
-  console.log('\n  도토리시에서 온 편지 · 마을 민원 창구');
+  console.log('\n  도토리에서 온 편지 · 마을 민원 창구');
   console.log(`  이 컴퓨터에서      http://localhost:${PORT}`);
   for (const ip of nets) console.log(`  같은 와이파이에서  http://${ip}:${PORT}`);
   console.log(`  AI 연결            ${ai.ready ? `${ai.label} · ${ai.model}` : `아직 없음 — ${ai.reason || '교사 화면 → 설정에서 API 키 입력'}`}`);
