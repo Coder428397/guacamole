@@ -467,6 +467,25 @@ table.t td b { white-space: nowrap; }
 .kv dt { color: var(--ink-2); font-weight: 800; font-size: 14px; padding-top: 2px; }
 .kv dd { margin: 0; white-space: pre-line; }
 pre.log { white-space: pre-wrap; word-break: break-word; font: 13.5px/1.55 ui-monospace, Consolas, monospace; background: #fffefb; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 6px 0 0; color: var(--ink-2); max-height: 220px; overflow: auto; }
+/* 다섯 마을 함께 읽기: 차례로 보기 */
+.tour { padding: 14px 16px 16px; margin-bottom: 16px; }
+.tourhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.tourname { font-size: 21px; }
+.tourstages { display: flex; gap: 6px; }
+.tourstages button { padding: 7px 16px; border-radius: 999px; font-weight: 800; font-size: 15.5px; background: var(--cream-2); color: var(--ink-2); border: 2px solid transparent; }
+.tourstages button.on { background: var(--teal-d); color: #fff; }
+.tourctl { gap: 6px; }
+.tourbody { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 14px; align-items: stretch; }
+.tourstage { position: relative; min-height: 420px; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); }
+.tourside { display: flex; flex-direction: column; gap: 12px; max-height: 460px; overflow-y: auto; padding-right: 2px; }
+.tourstep { font-size: 19px; }
+.tourbar { height: 6px; border-radius: 4px; background: var(--cream-3); margin-top: 12px; overflow: hidden; }
+.tourbar i { display: block; height: 100%; width: 0; background: var(--teal); border-radius: 4px; transition: width 0.1s linear; }
+@media (max-width: 900px) {
+  .tourbody { grid-template-columns: 1fr; }
+  .tourstage { min-height: 300px; }
+  .tourside { max-height: none; }
+}
 .citygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
 
 /* ───────── 알림 ───────── */

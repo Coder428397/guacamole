@@ -548,15 +548,26 @@ on('GET', '/api/city', (ctx) => {
       const v = db.villages[z];
       const f = v.solve.versions.final || v.solve.versions.first;
       const state = f ? conditionState(v, f.projects) : null;
+      const before = studentRun(v.solve.initialRun || simulate(v, []));
+      const stage = (key, name, ver) => (ver ? {
+        key, name, cost: ver.cost, run: studentRun(ver.run),
+        projects: v.projects.filter((p) => ver.projects.includes(p.id)).map((p) => ({ id: p.id, name: p.name, cost: p.cost, prop: p.prop })),
+      } : null);
       return {
         zone: z, name: v.name, makerGroup: v.makerGroup, solverGroup: v.solverGroup,
+        ready: v.status === 'approved',
+        scene: v.topic,   // 화면 배경을 고르는 데만 쓴다
+        residents: v.residents.map((r) => ({ id: r.id, name: r.name, look: r.look || '' })),
+        // 차례로 보기: 초기 마을 → 1차 수정본 → 최종본 (저장한 것만)
+        stages: [{ key: 'initial', name: '초기 마을', cost: 0, run: before, projects: [] },
+          stage('first', '1차 수정본', v.solve.versions.first), stage('final', '최종본', v.solve.versions.final)].filter(Boolean),
         topic: TOPICS[v.topic].label, concept: TOPICS[v.topic].concept,
         firstLetter: v.firstLetter.text,
         sender: (v.residents.find((r) => r.id === v.firstLetter.residentId) || {}).name || '',
         statement: v.solve.problem.statement,
         applied: f ? v.projects.filter((p) => f.projects.includes(p.id)).map((p) => ({ name: p.name, cost: p.cost })) : [],
         cost: f ? state.cost : 0, limit: v.limit, isFinal: !!v.solve.versions.final,
-        before: studentRun(v.solve.initialRun || simulate(v, [])),
+        before,
         after: f ? studentRun(f.run) : null,
       };
     }),
