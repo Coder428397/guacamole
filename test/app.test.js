@@ -31,6 +31,24 @@ async function setup(t, options = {}) {
 
 const first = { group: 1, plan: ['walk', 'shade'], revision: 0 };
 const personal = ['010-0000-0000', 'test@example.org', '000101-3000000', '가상시 예시로 10-3', '예시동 12번지'];
+const judgment = { group: 1, choice: '일부 수용(조정)', evidence: '시간대별 보행량', reason: '아침에 이동이 겹쳐요.' };
+
+test('빈칸과 미판단을 차단하고 전후 선택, 판단, 지난 편지를 보존', async t => {
+  const { post } = await setup(t);
+  let state = await post('submit', first);
+  const letters = state.rounds[0].letters;
+  for (const reason of [' ', ...personal]) {
+    await post('judge', { ...judgment, reason, letterId: letters[0].id, revision: 1 }, 400);
+  }
+  for (const letter of letters) {
+    await post('submit', { ...first, revision: state.revision }, 400);
+    state = await post('judge', { ...judgment, letterId: letter.id, revision: state.revision });
+  }
+  const next = await post('submit', { ...first, plan: ['unload','shade'], revision: state.revision });
+  assert.deepEqual(next.rounds[0], state.rounds[0]);
+  assert.match(next.rounds[1].letters[0].body, /조금 바꾸어.*바뀌었.*짐 내리는/);
+  assert.match(next.rounds[1].letters[2].body, /그대로/);
+});
 
 test('예산 초과와 충돌을 거절하고 같은 모둠에만 네 통을 보존', async t => {
   const { post, url } = await setup(t);

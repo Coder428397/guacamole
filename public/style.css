@@ -34,6 +34,12 @@ li { margin-bottom: 12px; }
 #cost { margin: 15px 0; font-weight: bold; }
 #cost.warning { color: #a43026; }
 #mail { margin-top: 28px; }
+.record { margin-top: 12px; padding-top: 14px; border-top: 1px dashed #c9ccbc; display: grid; gap: 8px; }
+.record textarea { resize: vertical; width: 100%; }
+#next, details { margin-top: 20px; padding: 15px; background: #e6ecdf; border-radius: 12px; }
+summary { cursor: pointer; font-weight: bold; }
+details .paper { margin-top: 10px; }
+a { color: var(--pine); }
 .letter { position: relative; border-radius: 4px 16px 4px 4px; }
 .letter::before { content: ""; position: absolute; top: 0; left: 0; width: 98%; height: 5px; background: repeating-linear-gradient(120deg,#bc5d42 0 12px,transparent 12px 21px,#528469 21px 33px,transparent 33px 42px); }
 .letter > p, .letter > strong { font: 1.1rem/2 "Batang", serif; }

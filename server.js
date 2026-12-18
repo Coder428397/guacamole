@@ -24,6 +24,16 @@ function validatePlan(village, plan) {
   check(selected.reduce((sum, o) => sum + o.cost, 0) <= village.budget, '예산을 넘었습니다.');
 }
 
+function text(value, limit = 500) {
+  check(typeof value === 'string' && value.trim() && value.length <= limit,
+    `빈칸 없이 ${limit}자 안으로 적어 주세요.`);
+  return value.trim();
+}
+
+function checkRevision(state, revision) {
+  check(revision === state.revision, '새 기록이 있습니다. 편지함을 확인한 뒤 다시 시도해 주세요.', 409);
+}
+
 function createApp({ directory = path.join(__dirname, 'data'), model = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -49,7 +59,7 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null } = 
 
   function save(state) {
     // 편지를 생성하는 동안 도착한 새 기록을 덮어쓰지 않는다.
-    check(read(state.group).revision === state.revision, '새 기록이 있습니다. 편지함을 다시 열어 주세요.', 409);
+    checkRevision(read(state.group), state.revision);
     state.revision++;
     const target = file(state.group);
     fs.writeFileSync(`${target}.tmp`, JSON.stringify(state, null, 2));
@@ -61,13 +71,27 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null } = 
     group, revision, rounds, village: villageFor({ villageId }), goal: sdg.goal, number: sdg.number
   });
   app.post('/api/group', (req, res) => res.json(student(read(req.body.group))));
+  app.post('/api/judge', (req, res) => {
+    const { group, revision, letterId, choice, evidence, reason } = req.body;
+    const state = read(group);
+    checkRevision(state, revision);
+    const letter = state.rounds.at(-1)?.letters.find(l => l.id === letterId);
+    check(letter, '현재 편지함에서 편지를 골라 주세요.');
+    check(['수용', '일부 수용(조정)', '거부'].includes(choice), '판단을 골라 주세요.');
+    letter.decision = { choice, evidence: text(evidence), reason: text(reason) };
+    save(state);
+    res.json(student(state));
+  });
   app.post('/api/submit', async (req, res) => {
     const { group, plan, revision } = req.body;
     const state = read(group);
-    check(revision === state.revision, '편지함을 다시 열어 주세요.', 409);
+    checkRevision(state, revision);
+    const previous = state.rounds.at(-1);
+    check(!previous || previous.letters.every(l => l.decision?.choice &&
+      l.decision.evidence.trim() && l.decision.reason.trim()), '모든 편지의 판단과 근거, 이유를 저장해 주세요.');
     const village = villageFor(state);
     validatePlan(village, plan);
-    const letters = await createLetters(village, plan, model, state.rounds.length + 1);
+    const letters = await createLetters(village, plan, model, state.rounds.length + 1, previous);
     state.rounds.push({ plan, letters });
     save(state);
     res.json(student(state));
