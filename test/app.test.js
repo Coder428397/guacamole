@@ -6,6 +6,7 @@ const { tmpdir } = require('node:os');
 const { once } = require('node:events');
 const { createApp } = require('../server');
 const { configuredModel } = require('../letters');
+const { safeLetter } = require('../output');
 const { privacyWarning } = require('../public/privacy');
 
 async function setup(t, options = {}) {
@@ -32,6 +33,35 @@ async function setup(t, options = {}) {
 const first = { group: 1, plan: ['walk', 'shade'], revision: 0 };
 const personal = ['010-0000-0000', 'test@example.org', '000101-3000000', '가상시 예시로 10-3', '예시동 12번지'];
 const judgment = { group: 1, choice: '일부 수용(조정)', evidence: '시간대별 보행량', reason: '아침에 이동이 겹쳐요.' };
+
+test('위반 출력은 최초와 답장 모두 두 번까지 시도하고 예시로 교체', async t => {
+  for (const fragment of ['９', 'https://example.org', '정태수', '추 천', '정답', '최적', '점수']) {
+    assert.equal(safeLetter(`저는 아침에 차가 지날 때 불안해요. ${fragment}`), false);
+  }
+  let calls = 0;
+  const { post } = await setup(t, { model: async () => {
+    calls++;
+    return '제 생각에 정답은 시장에 차가 들어오지 않는 것이에요.';
+  } });
+  let state = await post('submit', first);
+  for (const l of state.rounds[0].letters) {
+    state = await post('judge', { ...judgment, letterId: l.id, revision: state.revision });
+  }
+  state = await post('submit', { ...first, revision: state.revision });
+  assert.equal(calls, 16);
+  assert.ok(state.rounds.every(r => r.letters.every(l => l.example && safeLetter(l.body))));
+});
+
+test('신고 사유는 해당 모둠의 교사 기록에만 저장', async t => {
+  const { post, directory } = await setup(t);
+  const state = await post('submit', first);
+  const report = { group: 1, revision: 1, letterId: state.rounds[0].letters[0].id };
+  await post('report', { ...report, reason: '임의 입력' }, 400);
+  const result = await post('report', { ...report, reason: state.reportReasons[0] });
+  assert.ok(result.rounds[0].letters[0].reported);
+  assert.ok(!result.reports);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(directory, '1.json'))).reports[0].letterId, report.letterId);
+});
 
 test('빈칸과 미판단을 차단하고 전후 선택, 판단, 지난 편지를 보존', async t => {
   const { post } = await setup(t);

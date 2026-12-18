@@ -89,7 +89,31 @@ function renderLetter(letter, history = false) {
     record.append(element('b', choice), element('div', `근거 · ${evidence}`), element('div', `이유 · ${reason}`));
     paper.append(record);
   } else if (!history) paper.append(judgment(letter, paper));
+  paper.append(reportForm(letter));
   return paper;
+}
+
+function reportForm(letter) {
+  if (letter.reported) return element('small', '선생님께 신고를 보냈어요.');
+  const details = element('details', null, 'report');
+  const reason = element('select');
+  reason.ariaLabel = '신고 사유';
+  reason.add(new Option('신고 사유 선택', ''));
+  for (const value of state.reportReasons) reason.add(new Option(value, value));
+  const button = element('button', '신고 보내기', 'quiet');
+  button.onclick = async () => {
+    if (busy) return;
+    busy = true;
+    await run(button, async () => {
+      const { group, revision } = state;
+      state = await post('report', { group, revision, letterId: letter.id, reason: reason.value });
+      details.replaceWith(element('small', '선생님께 신고를 보냈어요.'));
+    });
+    busy = false;
+    updatePlan();
+  };
+  details.append(element('summary', '편지 신고'), reason, button);
+  return details;
 }
 
 function judgment(letter, paper) {

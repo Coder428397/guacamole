@@ -38,6 +38,8 @@ li { margin-bottom: 12px; }
 .record textarea { resize: vertical; width: 100%; }
 #next, details { margin-top: 20px; padding: 15px; background: #e6ecdf; border-radius: 12px; }
 summary { cursor: pointer; font-weight: bold; }
+.report { padding: 0; background: none; font-size: .85rem; color: #615f58; }
+.report select { margin: 8px 5px 0 0; }
 details .paper { margin-top: 10px; }
 a { color: var(--pine); }
 .letter { position: relative; border-radius: 4px 16px 4px 4px; }

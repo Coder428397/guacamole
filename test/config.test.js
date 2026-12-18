@@ -5,6 +5,8 @@ const people = require('../config/residents.json');
 const letters = require('../config/letters.json');
 const template = require('../config/teacher.example.json');
 const sdg = require('../config/sdg.json');
+const { safeLetter } = require('../output');
+const replies = require('../config/replies.json');
 
 test('설정: 목표와 공개 교사용 서식', () => {
   assert.ok(sdg.goal && sdg.targets.length && sdg.keywords.length);
@@ -31,6 +33,10 @@ for (const v of villages) test(`${v.name}: 예산·갈등·편지 참조`, () =>
     const site = options.get(r.request).site;
     const keys = v.options.filter(o => o.site === site).map(o => o.id);
     assert.deepEqual(Object.keys(after).sort(), [...keys, 'unchanged'].sort());
-    assert.ok(before && Object.values(after).every(text => text && !/\d/.test(text)));
+    for (const text of Object.values(after)) {
+      for (const prefix of [before, ...Object.values(replies)]) {
+        assert.ok(text && safeLetter(`${prefix} ${text}`), `${r.id}: ${text}`);
+      }
+    }
   }
 });

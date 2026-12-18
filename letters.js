@@ -3,6 +3,7 @@ const { join } = require('node:path');
 const people = require('./config/residents.json');
 const examples = require('./config/letters.json');
 const replies = require('./config/replies.json');
+const { safeLetter } = require('./output');
 const sdg = require('./config/sdg.json');
 const prompt = ['resident', 'rules'].map(name =>
   readFileSync(join(__dirname, 'config', 'prompts', `${name}.txt`), 'utf8')
@@ -43,19 +44,25 @@ async function createLetters(village, plan, model, round, previous) {
     const greeting = choice ?
       `${replies[choice]} ${prior === selected ? replies.same : replies.changed}` : before;
     let body;
-    if (model) {
+    for (let attempt = 0; model && attempt < 2; attempt++) {
       try {
-        body = (await model(prompt, {
+        const candidate = (await model(prompt, {
           sdg, village, plan, resident, choice, previousPlan: previous?.plan
         })).trim();
+        if (safeLetter(candidate)) {
+          body = candidate;
+          break;
+        }
       } catch {
         // 응답 원문과 요청 내용을 로그에 남기지 않는다.
         body = '';
       }
     }
+    const fallback = `${greeting} ${after[selected ?? 'unchanged']}`;
+    if (!body && !safeLetter(fallback)) throw new Error('예시 편지 설정을 확인하세요.');
     return {
       id: `${round}.${id}`, sender: id, name, role, example: !body,
-      body: body || `${greeting} ${after[selected ?? 'unchanged']}`
+      body: body || fallback
     };
   }));
 }

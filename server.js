@@ -4,6 +4,7 @@ const path = require('node:path');
 const { configuredModel, createLetters } = require('./letters');
 const { hasPrivateInfo, privacyWarning } = require('./public/privacy');
 const sdg = require('./config/sdg.json');
+const reportReasons = ['정답이나 추천 제시', '숫자 또는 출처 제시', '다른 주민 대변', '불편하거나 사실과 다른 표현', '기타'];
 
 const villages = require('./config/villages.json').map(
   ({ id, name, dataNotice, situation, observations, unit, budget, options }) => ({
@@ -68,9 +69,21 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null } = 
 
   const villageFor = state => villages.find(v => v.id === state.villageId);
   const student = ({ group, revision, rounds, villageId }) => ({
-    group, revision, rounds, village: villageFor({ villageId }), goal: sdg.goal, number: sdg.number
+    group, revision, rounds, village: villageFor({ villageId }), goal: sdg.goal, number: sdg.number, reportReasons
   });
   app.post('/api/group', (req, res) => res.json(student(read(req.body.group))));
+  app.post('/api/report', (req, res) => {
+    const { group, revision, letterId, reason } = req.body;
+    const state = read(group);
+    checkRevision(state, revision);
+    const letter = state.rounds.flatMap(r => r.letters).find(l => l.id === letterId);
+    check(letter && reportReasons.includes(reason), '편지와 신고 사유를 골라 주세요.');
+    check(!letter.reported, '이미 접수한 편지입니다.');
+    letter.reported = true;
+    (state.reports ??= []).push({ letterId, reason, name: letter.name, body: letter.body });
+    save(state);
+    res.json(student(state));
+  });
   app.post('/api/judge', (req, res) => {
     const { group, revision, letterId, choice, evidence, reason } = req.body;
     const state = read(group);
