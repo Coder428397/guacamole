@@ -1,0 +1,151 @@
+/* 편지 카드: 아이보리 바탕, 안쪽 점선 테두리, 갈색 둥근 글씨, 넓은 줄 간격, 소제목 없음 */
+.letter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.letter-from {
+  align-self: flex-start;
+}
+
+.letter {
+  position: relative;
+  background: #fffaf0;
+  border-radius: 20px;
+  padding: 44px 40px 34px;
+  color: #7a5534;
+  font-family: 'Gowun Dodum', var(--font);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* 목업의 항공 우편 줄무늬 */
+.letter::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 9px;
+  background: repeating-linear-gradient(135deg, #ee8b7b 0 14px, #fffaf0 14px 22px, #5cc49a 22px 36px, #fffaf0 36px 44px);
+}
+
+/* 레퍼런스의 안쪽 점선 테두리 */
+.letter::after {
+  content: '';
+  position: absolute;
+  inset: 20px 12px 12px;
+  border: 2px dashed #e8d6b4;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.letter.mayor::before {
+  background: repeating-linear-gradient(135deg, #6aaee0 0 14px, #fffaf0 14px 22px, #f2c14e 22px 36px, #fffaf0 36px 44px);
+}
+
+.letter.pending {
+  color: var(--muted);
+}
+
+.letter-greeting {
+  font-size: 1.08rem;
+  margin: 0 86px 14px 0;
+  line-height: 1.9;
+}
+
+.letter-body {
+  font-size: 1.14rem;
+  line-height: 2.15;
+  padding-left: 1.4em;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.letter-sign {
+  text-align: right;
+  margin-top: 18px;
+  font-size: 1.08rem;
+  line-height: 1.9;
+}
+
+.letter-stamp {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  width: 66px;
+  height: 76px;
+  border: 2px dashed var(--teal);
+  border-radius: 6px;
+  background: var(--teal-soft);
+  color: var(--teal-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--font-title);
+  font-size: 0.72rem;
+  transform: rotate(4deg);
+}
+
+.letter-stamp .stamp-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--teal);
+  color: #fff;
+}
+
+.letter-stamp .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+
+.letter.mayor .letter-stamp {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-2);
+}
+
+.letter.mayor .letter-stamp .stamp-mark {
+  background: var(--blue);
+}
+
+.letter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.letter.small {
+  padding: 34px 28px 24px;
+}
+
+.letter.small .letter-body {
+  font-size: 1rem;
+  line-height: 1.95;
+}
+
+.letter.small .letter-stamp {
+  transform: rotate(4deg) scale(0.8);
+  top: 18px;
+  right: 18px;
+}
+
+@media (max-width: 560px) {
+  .letter {
+    padding: 40px 24px 28px;
+  }
+
+  .letter-body {
+    padding-left: 0.6em;
+  }
+}
