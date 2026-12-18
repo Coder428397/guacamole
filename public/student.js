@@ -9,7 +9,10 @@ $('#enter').onsubmit = event => {
   if (!/^[1-9]\d?$/.test(input)) return notify('모둠 번호는 1~99 사이로 적어 주세요.');
   run($('#enter button'), async () => openGroup(await post('group', { group: Number(input) })));
 };
-$('#leave').onclick = () => location.reload();
+$('#leave').onclick = () => {
+  sessionStorage.removeItem('village:active');
+  location.reload();
+};
 $('#keywords').onsubmit = event => {
   event.preventDefault();
   $('#terms').replaceChildren();
@@ -23,11 +26,18 @@ const embedded = location.hash.match(/^#group=([1-9]\d?)$/);
 if (embedded && window.self !== window.top) {
   $('#leave').hidden = true;
   run($('#enter button'), async () => openGroup(await post('group', { group: Number(embedded[1]) })));
+} else if (sessionStorage.getItem('village:active')) {
+  $('#group').value = sessionStorage.getItem('village:active');
+  $('#enter').requestSubmit();
 }
 
 // 새 편지는 추가만 하고 작성 중인 판단 양식과 수정안은 유지한다.
-setInterval(async () => {
-  if (!state || busy || document.hidden) return;
+syncGroup(() => state?.group, async function refresh() {
+  if (!state || document.hidden) return;
+  if (busy) {
+    if (storageId) setTimeout(refresh, 500);
+    return;
+  }
   try {
     const fresh = await post('group', { group: state.group });
     if (busy || fresh.revision <= state.revision) return;
@@ -52,11 +62,12 @@ setInterval(async () => {
   } catch {
     $('#arrival').textContent = '편지함을 다시 연결하는 중이에요.';
   }
-}, 3000);
+});
 
 function openGroup(data) {
   state = data;
   const { group, village, goal, number, rounds } = state;
+  if (storageId && !embedded) sessionStorage.setItem('village:active', String(group));
   $('#welcome').hidden = true;
   $('#desk').hidden = false;
   $('#badge').textContent = `제 ${group}모둠`;

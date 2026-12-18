@@ -1,9 +1,11 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { configuredModel, createLetters } = require('./letters');
 const { hasPrivateInfo, privacyWarning } = require('./public/privacy');
 const { safeOutput } = require('./output');
+const { seal, unseal } = require('./demo');
 const sdg = require('./config/sdg.json');
 const reportReasons = ['정답이나 추천 제시', '숫자 또는 출처 제시', '다른 주민 대변', '불편하거나 사실과 다른 표현', '기타'];
 
@@ -36,7 +38,7 @@ function checkRevision(state, revision) {
   check(revision === state.revision, '새 기록이 있습니다. 편지함을 확인한 뒤 다시 시도해 주세요.', 409);
 }
 
-function createApp({ directory = path.join(__dirname, 'data'), model = null, teacherKey, notes = {} } = {}) {
+function createApp({ directory = path.join(__dirname, 'data'), model = null, teacherKey, notes = {}, demoKey } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use((_req, res, next) => {
@@ -45,23 +47,47 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
     next();
   });
   app.use(express.static(path.join(__dirname, 'public')));
-  app.use(express.json({ limit: '48kb' }));
+  const storageId = demoKey ? createHash('sha256').update(demoKey).digest('hex').slice(0, 16) : null;
+  app.get('/api/lesson', (_req, res) => res.json({ storageId }));
+  app.post('/api/lesson', (req, _res, next) => {
+    const route = req.query.action;
+    check(['group', 'keywords', 'judge', 'report', 'submit', 'teacher/view', 'teacher/send'].includes(route),
+      '요청 경로를 확인해 주세요.');
+    req.url = `/api/${route}`;
+    next();
+  });
+  app.use(express.json({ limit: demoKey ? '1mb' : '48kb' }));
   app.use('/api', (req, _res, next) => {
     check(req.is('application/json') && req.body && !Array.isArray(req.body), '입력 형식을 확인해 주세요.');
+    if (demoKey && req.body.envelope != null) {
+      try {
+        req.saved = unseal(demoKey, req.body.group, req.body.envelope);
+      } catch {
+        check(false, '이전 배포의 기록이거나 손상된 기록입니다. 이 사이트의 저장 데이터를 지운 뒤 다시 열어 주세요.', 409);
+      }
+      delete req.body.envelope;
+    }
     check(!hasPrivateInfo(req.body), privacyWarning);
     next();
   });
 
   const file = group => path.join(directory, `${group}.json`);
-  function read(group) {
+  function read(req) {
+    const { group } = req.body;
     check(Number.isInteger(group) && group >= 1 && group <= 99, '모둠 번호는 1~99 사이로 적어 주세요.');
-    if (fs.existsSync(file(group))) return JSON.parse(fs.readFileSync(file(group), 'utf8'));
+    if (demoKey && req.saved) return req.saved;
+    if (!demoKey && fs.existsSync(file(group))) return JSON.parse(fs.readFileSync(file(group), 'utf8'));
     return { group, villageId: villages[(group - 1) % villages.length].id, revision: 0, rounds: [] };
   }
 
-  function save(state) {
+  function save(state, res) {
+    if (demoKey) {
+      state.revision++;
+      res.locals.envelope = seal(demoKey, state);
+      return;
+    }
     // 편지를 생성하는 동안 도착한 새 기록을 덮어쓰지 않는다.
-    checkRevision(read(state.group), state.revision);
+    checkRevision(read(res.req), state.revision);
     state.revision++;
     const target = file(state.group);
     fs.writeFileSync(`${target}.tmp`, JSON.stringify(state, null, 2));
@@ -78,9 +104,9 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
     const { name, options } = villageFor(state);
     return { ...state, name, options, note: notes[state.villageId] ?? null };
   }
-  app.post('/api/teacher/view', (req, res) => res.json(teacherView(read(req.body.group))));
+  app.post('/api/teacher/view', (req, res) => res.json(teacherView(read(req))));
   app.post('/api/teacher/send', (req, res) => {
-    const state = read(req.body.group);
+    const state = read(req);
     const body = text(req.body.message, 320);
     check(safeOutput(body), '숫자·출처·주민 이름·정답이나 추천 표현을 빼 주세요.');
     const note = notes[state.villageId];
@@ -90,13 +116,13 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
     current.letters.push({
       id: `mayor.${state.revision + 1}`, sender: 'mayor', name: '이장님', role: '마을 소식', body
     });
-    save(state);
-    res.json(teacherView(state));
+    save(state, res);
+    res.json({ ...teacherView(state), envelope: res.locals.envelope });
   });
   const student = ({ group, revision, rounds, villageId }) => ({
     group, revision, rounds, village: villageFor({ villageId }), goal: sdg.goal, number: sdg.number, reportReasons
   });
-  app.post('/api/group', (req, res) => res.json(student(read(req.body.group))));
+  app.post('/api/group', (req, res) => res.json(student(read(req))));
   app.post('/api/keywords', (req, res) => {
     const problem = text(req.body.problem, 160).replace(/\s/g, '');
     const topics = (sdg.topics || []).filter(topic => topic.matches.some(word => problem.includes(word)));
@@ -108,31 +134,31 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
     res.json({ keywords });
   });
   app.post('/api/report', (req, res) => {
-    const { group, revision, letterId, reason } = req.body;
-    const state = read(group);
+    const { revision, letterId, reason } = req.body;
+    const state = read(req);
     checkRevision(state, revision);
     const letter = state.rounds.flatMap(r => r.letters).find(l => l.id === letterId);
     check(letter && reportReasons.includes(reason), '편지와 신고 사유를 골라 주세요.');
     check(!letter.reported, '이미 접수한 편지입니다.');
     letter.reported = true;
     (state.reports ??= []).push({ letterId, reason, name: letter.name, body: letter.body });
-    save(state);
-    res.json(student(state));
+    save(state, res);
+    res.json({ ...student(state), envelope: res.locals.envelope });
   });
   app.post('/api/judge', (req, res) => {
-    const { group, revision, letterId, choice, evidence, reason } = req.body;
-    const state = read(group);
+    const { revision, letterId, choice, evidence, reason } = req.body;
+    const state = read(req);
     checkRevision(state, revision);
     const letter = state.rounds.at(-1)?.letters.find(l => l.id === letterId);
     check(letter, '현재 편지함에서 편지를 골라 주세요.');
     check(['수용', '일부 수용(조정)', '거부'].includes(choice), '판단을 골라 주세요.');
     letter.decision = { choice, evidence: text(evidence), reason: text(reason) };
-    save(state);
-    res.json(student(state));
+    save(state, res);
+    res.json({ ...student(state), envelope: res.locals.envelope });
   });
   app.post('/api/submit', async (req, res) => {
-    const { group, plan, revision } = req.body;
-    const state = read(group);
+    const { plan, revision } = req.body;
+    const state = read(req);
     checkRevision(state, revision);
     const previous = state.rounds.at(-1);
     check(!previous || previous.letters.every(l => l.decision?.choice &&
@@ -141,8 +167,8 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null, tea
     validatePlan(village, plan);
     const letters = await createLetters(village, plan, model, state.rounds.length + 1, previous);
     state.rounds.push({ plan, letters });
-    save(state);
-    res.json(student(state));
+    save(state, res);
+    res.json({ ...student(state), envelope: res.locals.envelope });
   });
 
   app.use((_req, res) => res.status(404).end());

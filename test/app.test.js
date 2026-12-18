@@ -34,6 +34,25 @@ const first = { group: 1, plan: ['walk', 'shade'], revision: 0 };
 const personal = ['010-0000-0000', 'test@example.org', '000101-3000000', '가상시 예시로 10-3', '예시동 12번지'];
 const judgment = { group: 1, choice: '일부 수용(조정)', evidence: '시간대별 보행량', reason: '아침에 이동이 겹쳐요.' };
 
+test('시연 함수는 모둠별 브라우저 기록을 검증하고 서버 파일은 쓰지 않음', async t => {
+  const demoKey = require('node:crypto').randomBytes(32);
+  const { post, directory, url } = await setup(t, { demoKey });
+  const { storageId } = await (await fetch(`${url}/api/lesson`)).json();
+  assert.ok(storageId);
+  const submit = 'lesson?action=submit';
+  await post(submit, { ...first, plan: ['walk', 'shuttle'] }, 400);
+  const result = await post(submit, first);
+  assert.ok(result.envelope);
+  const restore = { group: 1, envelope: result.envelope };
+  const other = await setup(t, { demoKey });
+  assert.deepEqual((await other.post('lesson?action=group', restore)).rounds, result.rounds);
+  await post('lesson?action=group', { ...restore, group: 2 }, 409);
+  await post('lesson?action=teacher%2Fview', restore, 403);
+  await post('lesson?action=judge', { ...restore, ...judgment, revision: 1, reason: personal[0],
+    letterId: result.rounds[0].letters[0].id }, 400);
+  assert.deepEqual(fs.readdirSync(directory), []);
+});
+
 test('검색어는 승인 목록에서만 골라 중복 없이 세~다섯 개, 입력은 저장·전송하지 않음', async t => {
   let requests = 0;
   const { post, directory } = await setup(t, { model: () => requests++ });

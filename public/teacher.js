@@ -79,7 +79,7 @@ function render(data) {
   if (!reports.length) $('#reports').textContent = '접수한 신고가 없습니다.';
 }
 
-setInterval(async () => {
+syncGroup(() => current?.group, async () => {
   if (!current || document.hidden) return;
   try {
     const data = await teacherPost('view', current.group);
@@ -87,4 +87,4 @@ setInterval(async () => {
   } catch (error) {
     notify(`교사실 새로고침 실패: ${error.message}`);
   }
-}, 3000);
+});

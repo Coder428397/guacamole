@@ -1,0 +1,19 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "buildCommand": "node prepare-demo.js",
+  "functions": {
+    "api/lesson.js": {
+      "includeFiles": "config/{prompts/*.txt,private/demo.key}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'" }
+      ]
+    }
+  ]
+}
