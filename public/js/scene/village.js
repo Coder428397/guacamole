@@ -16,7 +16,57 @@ const SLOTS = [
   { home: [8.6, -4.2], box: [5.9, -1.35], color: PAL.purple },
 ];
 
-const PROP_SLOTS = [[-3.5, 4.5], [-1.3, 4.4], [0.9, 4.5], [-4.6, 6.4], [-2.4, 6.5], [-0.2, 6.5], [6.3, 4.3], [8.2, 4.5]];
+// 켠 사업의 소품이 놓일 자리. 종류에 어울리는 곳(의자는 정류장 옆, 버스와 트럭은 길 위 …)을 먼저 찾고,
+// 그 마을 배경에 더 맞는 자리가 있으면 그것을 쓴다. 자리가 다 찼거나 모르는 종류면 앞마당의 빈자리에 놓는다.
+const RIVER_Z = 5.6;                 // 강이 있는 마을(환경)의 강 가운데
+const P = (x, z, ry = -0.15, s = 1.75) => ({ x, z, ry, s });
+const SPOTS = {
+  bench: [P(-0.9, -0.3, 0), P(-2.7, -0.35, 0), P(-9.0, -0.3, 0)],      // 정류장 옆, 집 앞 길가
+  ramp: [P(-2.6, -0.5, 0)],                                            // 아파트 동쪽 입구
+  bus: [P(-1.8, ROAD_Z + 0.55, 0, 1.6)],                               // 정류장으로 들어오는 찻길 (정류장을 가리지 않게 앞 차로)
+  truck: [P(8.4, ROAD_Z + 0.55, Math.PI, 1.9)],                        // 건너편 찻길
+  hall: [P(-1.4, 5.6)],
+  bridge: [P(-8.6, 5.4)],
+  sign: [P(-2.7, -0.35, 0), P(1.9, 3.8, 0), P(-9.0, -0.3, 0)],
+  net: [P(8.2, -2.2, 0, 2.6)],
+  fence: [P(7.0, 4.8, 0)],
+  box: [P(6.2, -2.9), P(-0.4, 4.4)],
+  shop: [P(-1.4, 5.0)],
+  cooler: [P(-3.6, 4.6)],
+  table: [P(-1.3, 4.9)],
+  lamp: [P(-5.0, 3.8, 0), P(1.7, 3.8, 0)],
+  tree: [P(-3.5, 5.2), P(-0.6, 6.4)],
+  shelter: [P(-3.6, 3.9, 0)],
+};
+const TOPIC_SPOTS = {
+  housing: {
+    bench: [P(0.9, ROAD_Z - 1.9, 0, 1.3)],                                // 버스 정류장 지붕 아래
+  },
+  environment: {
+    hall: [P(6.0, 6.9, 0)],                                            // 운동장 옆
+    bridge: [P(-3.2, RIVER_Z, Math.PI / 2, 2.2)],                      // 강 위
+    sign: [P(-2.7, -0.35, 0), P(6.2, -2.6, 0), P(1.9, 3.8, 0)],        // 주택가, 공장 앞, 길 건너
+  },
+  labor: {
+    net: [P(8.2, -2.2, 0, 2.6)],                                       // 짓고 있는 건물 바로 앞
+    sign: [P(6.8, -0.3, 0)],                                           // 공사장 들머리
+    box: [P(9.2, -0.3)],
+    fence: [P(7.0, 4.8, 0)],                                           // 길 건너 빈터
+  },
+  rural: {
+    shop: [P(8.0, -1.6, 0, 1.4)],                                      // 가게 앞
+    box: [P(6.1, -2.9)],
+    cooler: [P(9.3, -0.5)],                                            // 창고 옆
+    truck: [P(8.6, ROAD_Z + 0.55, Math.PI, 1.9)],                      // 밭 앞 찻길
+  },
+  indifference: {
+    hall: [P(10.3, -1.9, -0.1)],                                       // 빈 가게 앞
+    table: [P(7.9, -1.6)],
+    sign: [P(10.3, -0.4, 0)],
+    lamp: [P(9.0, -0.3, 0), P(6.3, -2.8, 0)],
+  },
+};
+const PROP_SLOTS = [[-3.5, 4.5], [-1.3, 4.4], [0.9, 4.5], [-4.6, 6.4], [-2.4, 6.5], [-0.2, 6.5], [6.3, 4.3], [8.2, 4.5]].map(([x, z]) => P(x, z));
 
 export class VillageScene extends Stage {
   constructor(container, { topic, residents, onMailbox }) {
@@ -213,6 +263,10 @@ export class VillageScene extends Stage {
       sc.add(this._flat(4.2, 0.06, PAL.white, 9.3, GY + 0.05, 5.9, 0.01));
       for (const z of [4.7, 7.1]) { const goal = makeProp('fence', R); goal.position.set(9.3, GY, z); goal.scale.set(0.8, 1.2, 1); sc.add(goal); }
       const board = makeProp('sign', R); board.position.set(6.5, GY, 4.4); board.scale.setScalar(1.5); sc.add(board);
+      // 강: 길 건너 공원을 가로지른다
+      sc.add(this._flat(15.6, 1.15, 0x9ed6e6, -5.7, GY + 0.02, RIVER_Z, 0.03));
+      sc.add(this._flat(15.6, 0.16, 0xe9dcc0, -5.7, GY + 0.03, RIVER_Z - 0.65, 0.04));
+      sc.add(this._flat(15.6, 0.16, 0xe9dcc0, -5.7, GY + 0.03, RIVER_Z + 0.65, 0.04));
     } else if (this.topic === 'labor') {
       const b = new THREE.Group();
       for (let f = 0; f < 4; f++) {
@@ -278,16 +332,19 @@ export class VillageScene extends Stage {
     const trees = [[-12, 4.4, 'r'], [-10.4, 5.4, 'r'], [-8.6, 4.2, 'b'], [-7.5, 6.3, 'p'], [-9.4, 7.3, 'p'], [-11.6, 7.2, 'r'], [-6.2, 4.6, 'r'],
       [-5.8, 7.6, 'r'], [-3.3, 7.9, 'p'], [0.9, 7.6, 'r'], [1.6, 6.2, 'b'], [5.9, 7.3, 'p'], [6.4, 3.4, 'r'], [11.8, 3.6, 'p'], [12, -1.0, 'p'], [11.2, 0.2, 'b'], [-12.2, 0.3, 'p']];
     for (const [x, z, k] of trees) {
-      if ((env || rural) && x > 6.9 && z > 3.6) continue;
+      if ((env || rural) && x > 5.5 && z > 3.6) continue;
+      if (env && x < 2.4 && Math.abs(z - RIVER_Z) < 1.0) continue;   // 강 자리
+      if (env && Math.abs(x + 3.2) < 1.3 && z > RIVER_Z) continue;   // 다리 앞을 가리는 나무
       const m = k === 'r' ? roundTree(R, 1.45 + R() * 0.5) : k === 'p' ? pineTree(R, 1.4 + R() * 0.5) : bush(R, 1.5);
       m.position.set(x, GY, z);
       sc.add(m);
     }
-    const b1 = bench(1.5); b1.position.set(-6.4, GY, 3.6); sc.add(b1);
+    const b1 = bench(1.5); b1.position.set(-6.4, GY, 3.8); sc.add(b1);
     const b2 = bench(1.5); b2.position.set(8.2, GY, 3.5); b2.rotation.y = -0.3; if (!env && !rural) sc.add(b2);
     for (let i = 0; i < 26; i++) {
       const x = (R() - 0.5) * 25, z = 3.4 + R() * 4.6;
       if (Math.abs(x - ROAD_X) < 1.8) continue;
+      if (env && x < 2.4 && Math.abs(z - RIVER_Z) < 0.8) continue;
       const f = flower(R);
       f.scale.setScalar(1.6);
       f.position.set(x, GY, z);
@@ -317,23 +374,25 @@ export class VillageScene extends Stage {
     for (const [id, p] of this.props) {
       if (!keep.has(id)) { this.scene.remove(p.group); this.props.delete(id); }
     }
-    const used = new Set([...this.props.values()].map((p) => p.slot));
+    const key = (s) => `${s.x},${s.z}`;
+    const used = new Set([...this.props.values()].map((p) => key(p.spot)));
     const out = [];
     for (const item of list) {
       let p = this.props.get(item.id);
       if (!p) {
-        let slot = 0;
-        while (used.has(slot) && slot < PROP_SLOTS.length - 1) slot++;
-        used.add(slot);
-        const group = makeProp(item.prop, rng(slot + 3));
+        // 이 마을 배경에 맞는 자리 → 종류에 어울리는 자리 → 앞마당의 빈자리
+        const wish = [...((TOPIC_SPOTS[this.topic] || {})[item.prop] || []), ...(SPOTS[item.prop] || []), ...PROP_SLOTS];
+        const spot = wish.find((s) => !used.has(key(s))) || PROP_SLOTS[PROP_SLOTS.length - 1];
+        used.add(key(spot));
+        const group = makeProp(item.prop, rng(this.props.size + 3));
         group.scale.setScalar(0.01);
-        group.position.set(PROP_SLOTS[slot][0], GY, PROP_SLOTS[slot][1]);
-        group.rotation.y = -0.15;
+        group.position.set(spot.x, GY, spot.z);
+        group.rotation.y = spot.ry;
         this.scene.add(group);
-        p = { group, slot, grow: 0 };
+        p = { group, spot, grow: 0 };
         this.props.set(item.id, p);
       }
-      out.push({ id: item.id, pos: new THREE.Vector3(PROP_SLOTS[p.slot][0], GY + 2.3, PROP_SLOTS[p.slot][1]) });
+      out.push({ id: item.id, pos: new THREE.Vector3(p.spot.x, GY + 0.75 * p.spot.s + 1.0, p.spot.z) });
     }
     return out;
   }
@@ -357,7 +416,7 @@ export class VillageScene extends Stage {
       if (p.grow < 1) {
         p.grow = Math.min(1, p.grow + dt * 2.4);
         const k = p.grow;
-        const s = 1.75 * (k < 0.7 ? (k / 0.7) * 1.12 : 1.12 - ((k - 0.7) / 0.3) * 0.12);
+        const s = p.spot.s * (k < 0.7 ? (k / 0.7) * 1.12 : 1.12 - ((k - 0.7) / 0.3) * 0.12);
         p.group.scale.setScalar(Math.max(0.01, s));
       }
     }
