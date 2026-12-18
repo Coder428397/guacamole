@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>모퉁이 우체국 · 교사실</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/privacy.js"></script>
+  <script defer src="/common.js"></script>
+  <script defer src="/teacher.js"></script>
+</head>
+<body>
+  <header>
+    <strong class="brand">모퉁이 우체국 · 교사실</strong>
+    <form id="access" class="row" autocomplete="off">
+      <label id="lock">교사 열쇠 <input id="key" type="password" required autocomplete="off"></label>
+      <label>모둠 <select id="groups"></select></label>
+      <button>열기</button>
+    </form>
+    <div id="tools" hidden>
+      <button id="show">발표 모드</button>
+      <button id="exit" class="quiet">잠그기</button>
+    </div>
+  </header>
+  <main id="teacher" hidden>
+    <iframe title="학생 화면" id="preview" hidden></iframe>
+    <div id="panel">
+      <h1 id="title"></h1>
+      <details id="guide" class="private"><summary>교사용 해설 펼치기</summary><div id="note"></div></details>
+      <form id="compose" class="paper" autocomplete="off">
+        <h2>이장님 편지 쓰기</h2>
+        <textarea id="message" rows="3" maxlength="320" required aria-label="편지 본문" placeholder="해설과 개인정보를 빼고, 함께 생각할 질문을 적어 주세요."></textarea>
+        <button id="send">편지 보내기</button>
+        <small id="sent" role="status"></small>
+      </form>
+      <section class="paper"><h2>판단 기록지</h2><div id="records"></div></section>
+      <section class="paper private"><h2>편지 신고</h2><div id="reports"></div></section>
+    </div>
+  </main>
+  <div id="notice" role="alert"></div>
+</body>
+</html>

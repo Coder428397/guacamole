@@ -34,6 +34,47 @@ const first = { group: 1, plan: ['walk', 'shade'], revision: 0 };
 const personal = ['010-0000-0000', 'test@example.org', '000101-3000000', '가상시 예시로 10-3', '예시동 12번지'];
 const judgment = { group: 1, choice: '일부 수용(조정)', evidence: '시간대별 보행량', reason: '아침에 이동이 겹쳐요.' };
 
+test('교사 인증·해설 분리, 이장님 편지는 지정 모둠에만 도착하고 판단 전에는 진행 불가', async t => {
+  const notes = { saebom: { hiddenProblem: '비공개 예시 해설' } };
+  const { post } = await setup(t, { teacherKey: 'fixture', notes });
+  const auth = { Authorization: 'Bearer fixture' };
+  const message = { group: 1, message: '아침 시장에서 어떤 소리가 들릴까요?' };
+  await post('teacher/view', { group: 1 }, 403);
+  await post('teacher/send', message, 403);
+  let state = await post('submit', first);
+  for (const letter of state.rounds[0].letters) {
+    state = await post('judge', { ...judgment, letterId: letter.id, revision: state.revision });
+  }
+  const teacher = await post('teacher/send', message, 200, auth);
+  assert.deepEqual(teacher.note, notes.saebom);
+  assert.equal(teacher.rounds[0].letters[0].decision.reason, judgment.reason);
+  await post('submit', { ...first, revision: state.revision }, 409);
+  state = await post('group', { group: 1 });
+  assert.doesNotMatch(JSON.stringify(state), /비공개 예시/);
+  assert.equal((await post('group', { group: 2 })).rounds.length, 0);
+  await post('submit', { ...first, revision: state.revision }, 400);
+  const mayor = state.rounds[0].letters.at(-1);
+  assert.equal(mayor.name, '이장님');
+  state = await post('judge', { ...judgment, letterId: mayor.id, revision: state.revision });
+  await post('submit', { ...first, revision: state.revision });
+});
+
+test('생성 중 이장님 편지가 도착하면 오래된 답장 저장을 거절', async t => {
+  const began = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  const { post } = await setup(t, { teacherKey: 'fixture', model: () => {
+    began.resolve();
+    return finish.promise;
+  } });
+  const pending = post('submit', first, 409);
+  await began.promise;
+  await post('teacher/send', { group: 1, message: '이른 아침에는 길이 어떤가요?' }, 200,
+    { Authorization: 'Bearer fixture' });
+  finish.resolve('길을 걸을 때마다 큰 차를 만나면 가슴이 덜컥 내려앉아요.');
+  await pending;
+  assert.equal((await post('group', { group: 1 })).rounds[0].letters[0].name, '이장님');
+});
+
 test('위반 출력은 최초와 답장 모두 두 번까지 시도하고 예시로 교체', async t => {
   for (const fragment of ['９', 'https://example.org', '정태수', '추 천', '정답', '최적', '점수']) {
     assert.equal(safeLetter(`저는 아침에 차가 지날 때 불안해요. ${fragment}`), false);

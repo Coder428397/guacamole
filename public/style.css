@@ -47,5 +47,15 @@ a { color: var(--pine); }
 .letter > p, .letter > strong { font: 1.1rem/2 "Batang", serif; }
 .letter > p { background: repeating-linear-gradient(transparent 0 calc(2em - 1px),#d6d5bf 0 2em); margin: 16px 0; white-space: pre-wrap; }
 .letter > strong { display: block; text-align: right; color: #8f452c; }
+.mayor { background: #e1eff7; border-color: #97becf; }
+.mayor::before { background: #467d99; }
+#arrival:not(:empty) { display: block; margin-bottom: 16px; }
+#panel { max-width: 820px; margin: auto; }
+#panel .paper { margin: 16px 0; }
+#message { width: 100%; resize: vertical; }
+#teacher.split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2vw; width: 96%; padding: 16px 0 0; }
+.split .private { display: none; }
+.split #panel, #preview { height: calc(100vh - 122px); overflow: auto; width: 100%; border: 0; }
+#preview { border-radius: 15px; background: #fff9eb; outline: 2px solid #bfd0bd; }
 #notice:not(:empty) { position: fixed; z-index: 2; bottom: 15px; left: 50%; width: max-content; max-width: 93%; transform: translateX(-50%); padding: 14px; background: #853e2b; color: white; border-radius: 10px; }
 @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }

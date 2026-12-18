@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { configuredModel, createLetters } = require('./letters');
 const { hasPrivateInfo, privacyWarning } = require('./public/privacy');
+const { safeOutput } = require('./output');
 const sdg = require('./config/sdg.json');
 const reportReasons = ['정답이나 추천 제시', '숫자 또는 출처 제시', '다른 주민 대변', '불편하거나 사실과 다른 표현', '기타'];
 
@@ -35,7 +36,7 @@ function checkRevision(state, revision) {
   check(revision === state.revision, '새 기록이 있습니다. 편지함을 확인한 뒤 다시 시도해 주세요.', 409);
 }
 
-function createApp({ directory = path.join(__dirname, 'data'), model = null } = {}) {
+function createApp({ directory = path.join(__dirname, 'data'), model = null, teacherKey, notes = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use((_req, res, next) => {
@@ -68,6 +69,30 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null } = 
   }
 
   const villageFor = state => villages.find(v => v.id === state.villageId);
+  app.use('/api/teacher', (req, _res, next) => {
+    check(teacherKey && req.get('Authorization') === `Bearer ${teacherKey}`,
+      '교사 열쇠를 확인해 주세요. 설정 후 서버를 다시 시작해야 합니다.', 403);
+    next();
+  });
+  function teacherView(state) {
+    const { name, options } = villageFor(state);
+    return { ...state, name, options, note: notes[state.villageId] ?? null };
+  }
+  app.post('/api/teacher/view', (req, res) => res.json(teacherView(read(req.body.group))));
+  app.post('/api/teacher/send', (req, res) => {
+    const state = read(req.body.group);
+    const body = text(req.body.message, 320);
+    check(safeOutput(body), '숫자·출처·주민 이름·정답이나 추천 표현을 빼 주세요.');
+    const note = notes[state.villageId];
+    check(!note?.hiddenProblem || !body.includes(note.hiddenProblem), '교사용 해설은 편지로 보낼 수 없어요.');
+    if (!state.rounds.length) state.rounds.push({ plan: [], letters: [] });
+    const current = state.rounds.at(-1);
+    current.letters.push({
+      id: `mayor.${state.revision + 1}`, sender: 'mayor', name: '이장님', role: '마을 소식', body
+    });
+    save(state);
+    res.json(teacherView(state));
+  });
   const student = ({ group, revision, rounds, villageId }) => ({
     group, revision, rounds, village: villageFor({ villageId }), goal: sdg.goal, number: sdg.number, reportReasons
   });
@@ -121,7 +146,10 @@ function createApp({ directory = path.join(__dirname, 'data'), model = null } = 
 
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
-  createApp({ model: configuredModel(process.env) }).listen(port, '127.0.0.1', () =>
+  const file = path.join(__dirname, 'config', 'private', 'teacher.json');
+  const notes = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  createApp({ model: configuredModel(process.env), teacherKey: process.env.TEACHER_KEY, notes })
+    .listen(port, '127.0.0.1', () =>
     console.log(`마을 우체국 http://127.0.0.1:${port}`));
 }
 module.exports = { createApp };

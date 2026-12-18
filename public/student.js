@@ -11,6 +11,41 @@ $('#enter').onsubmit = event => {
 };
 $('#leave').onclick = () => location.reload();
 
+const embedded = location.hash.match(/^#group=([1-9]\d?)$/);
+if (embedded && window.self !== window.top) {
+  $('#leave').hidden = true;
+  run($('#enter button'), async () => openGroup(await post('group', { group: Number(embedded[1]) })));
+}
+
+// 새 편지는 추가만 하고 작성 중인 판단 양식과 수정안은 유지한다.
+setInterval(async () => {
+  if (!state || busy || document.hidden) return;
+  try {
+    const fresh = await post('group', { group: state.group });
+    if (busy || fresh.revision <= state.revision) return;
+    const previous = state.rounds.at(-1);
+    const current = fresh.rounds.at(-1);
+    const sameRound = previous && fresh.rounds.length === state.rounds.length;
+    if (sameRound) {
+      const grid = $('#inbox .grid');
+      current.letters.forEach((letter, index) => {
+        const old = previous.letters[index];
+        if (!old) grid.append(renderLetter(letter));
+        else if (letter.decision && !old.decision) grid.children[index].replaceWith(renderLetter(letter));
+        else if (letter.reported && !old.reported) {
+          grid.children[index].querySelector('.report')?.replaceWith(reportForm(letter));
+        }
+      });
+    }
+    state = fresh;
+    if (!sameRound) renderMail();
+    updatePlan();
+    $('#arrival').textContent = '편지함에 새 소식이 있어요.';
+  } catch {
+    $('#arrival').textContent = '편지함을 다시 연결하는 중이에요.';
+  }
+}, 3000);
+
 function openGroup(data) {
   state = data;
   const { group, village, goal, number, rounds } = state;
@@ -81,7 +116,9 @@ function renderMail() {
 
 function renderLetter(letter, history = false) {
   const paper = element('article', null, 'paper letter');
-  paper.append(element('small', `${letter.role} · ${letter.example ? '예시 편지' : 'AI 편지'}`),
+  const mayor = letter.sender === 'mayor';
+  paper.classList.toggle('mayor', mayor);
+  paper.append(element('small', mayor ? '이장님이 보낸 편지' : `${letter.role} · ${letter.example ? '예시 편지' : 'AI 편지'}`),
     element('p', letter.body), element('strong', `${letter.name} 드림`));
   if (letter.decision) {
     const { choice, evidence, reason } = letter.decision;
