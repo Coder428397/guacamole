@@ -196,11 +196,12 @@ export async function mount(root) {
     const c = ZONE_COLOR[v.zone];
     const people = v.before ? v.before.residents : [];
     grid.append(h('div', { class: 'card pad', style: { borderTop: `8px solid ${c.main}` } },
-      h('div', { class: 'row', style: { marginBottom: '8px' } },
+      h('div', { class: 'row cityhead', style: { marginBottom: '8px' } },
         h('span', { class: 'zbadge', style: { background: c.main } }, villageMark(v)),
         h('div', { class: 'grow' }, h('b', { style: { fontSize: '18px' } }, villageName(v)), h('div', { class: 'small muted' }, `${v.makerGroup}모둠 제작 · ${v.solverGroup}모둠 해결`)),
-        tourList.includes(v) ? h('button', { class: 'btn sm', onclick: () => { tour.playing = true; showVillage(tourList.indexOf(v)); page.scrollTo({ top: 0, behavior: 'smooth' }); } }, icon('play', 14), '여기부터 보기') : null,
-        h('button', { class: 'btn sm', onclick: () => go(`#/village/${v.zone}`) }, '마을 열기')),
+        h('div', { class: 'row' },
+          tourList.includes(v) ? h('button', { class: 'btn sm', onclick: () => { tour.playing = true; showVillage(tourList.indexOf(v)); page.scrollTo({ top: 0, behavior: 'smooth' }); } }, icon('play', 14), '여기부터 보기') : null,
+          h('button', { class: 'btn sm', onclick: () => go(`#/village/${v.zone}`) }, '마을 열기'))),
       h('div', { class: 'stack tight' },
         h('div', null, h('span', { class: 'tag orange' }, '① 처음의 생활 변화'), h('p', { class: 'small', style: { marginTop: '4px', lineHeight: 1.6 } }, `“${v.firstLetter}” — ${v.sender}`)),
         h('div', null, h('span', { class: 'tag purple' }, '② 관련 개념'), h('p', { class: 'small', style: { marginTop: '4px' } }, h('b', null, v.topic), teacher ? ` · ${v.concept}` : ''),
