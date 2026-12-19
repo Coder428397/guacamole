@@ -8,6 +8,8 @@ import { defaultDb, emptySolve } from './seed.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, '..');
+// .env는 여기서 가장 먼저 읽는다. 다른 파일들(저장 위치, Supabase 연결)이 불러오자마자 환경 변수를 보기 때문이다.
+try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env가 없어도 된다 */ }
 // Vercel에서는 프로젝트 폴더에 쓸 수 없어 임시 폴더(/tmp)를 쓴다. 함수가 쉬었다 켜지면 비워진다.
 export const HOSTED = !!process.env.VERCEL;
 const DATA_DIR = process.env.DOTORI_DATA_DIR ? path.resolve(process.env.DOTORI_DATA_DIR)
