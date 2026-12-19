@@ -1,11 +1,11 @@
 // Supabase와 맞추기 — 여러 기기(또는 Vercel의 여러 서버)가 같은 진행 내용을 보게 한다.
 // SUPABASE_URL과 SUPABASE_SECRET_KEY가 있을 때만 켜진다. 없으면 지금까지처럼 이 컴퓨터의 파일(data/db.json)만 쓴다.
 //
-// 저장 모양: 표 하나(dotori_state)에 줄 열 개. 마을마다 한 줄(village_A … village_E)과 settings, reports, aiLog, aiTest, cityMerge.
+// 저장 모양: 표 하나(dotori_state)에 마을마다 한 줄(village_A … village_E)과 settings, reports, aiLog, cityMerge.
 // 마을을 따로 저장하므로 서로 다른 모둠이 동시에 저장해도 덮어쓰지 않는다.
 // API 키(AI 연결)는 여기에 올리지 않는다. 그것은 이 컴퓨터의 data/secrets.json이나 서버의 환경 변수에만 둔다.
 import crypto from 'node:crypto';
-import { getDb, saveDb } from './store.js';
+import { getDb, saveDb, HOSTED } from './store.js';
 import { emptySolve } from './seed.js';
 import { ZONES } from '../public/js/sim.js';
 
@@ -17,7 +17,10 @@ export const SYNC = !!(BASE && KEY);
 /** 교사실에 보여 줄 상태 */
 export const syncStatus = { on: SYNC, ok: null, error: '', at: null };
 
-const STAR_KEYS = ['settings', 'aiTest', 'cityMerge'];   // 마을에 딸리지 않은 것 (자물쇠 '*')
+// 마을에 딸리지 않은 것 (자물쇠 '*').
+// AI 연결 확인 결과(aiTest)는 Vercel에서만 맞춘다. Vercel의 서버들은 같은 키를 쓰므로 결과를 함께 봐야 하지만,
+// 내 컴퓨터는 키가 따로라서 Vercel의 결과가 보이면 틀린 말이 된다.
+const STAR_KEYS = HOSTED ? ['settings', 'aiTest', 'cityMerge'] : ['settings', 'cityMerge'];
 const LISTS = ['reports', 'aiLog'];                      // 줄이 덧붙는 목록 (합쳐서 맞춘다)
 const ALL_KEYS = [...ZONES.map((z) => `village_${z}`), ...STAR_KEYS, ...LISTS];
 const lockOf = (key) => (key.startsWith('village_') ? key.slice(8) : STAR_KEYS.includes(key) ? '*' : '');
