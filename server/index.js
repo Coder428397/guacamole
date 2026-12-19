@@ -12,6 +12,7 @@ import { blankVillage, emptySolve } from './seed.js';
 import { draftFirstLetter, residentsVisit, cityLetter, mergeCity, GuardError } from './agent.js';
 import { resolveConfig, callModel, listModels, maskKey, AiError, PROVIDERS, RETIRED_GITHUB } from './ai.js';
 import { PING } from './prompts.js';
+import { SYNC, syncStatus, refresh, synced, scopeOf } from './remote.js';
 import { scanPrivacy, privacyMessage, checkText, allowedFromRuns, answerPhrases } from './guard.js';
 
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* .env가 없어도 된다 */ }
@@ -655,6 +656,7 @@ function teacherAll() {
     },
     defaultPin: teacherPin() === '0000',
     hosted: HOSTED,   // Vercel처럼 저장이 오래가지 않는 곳에서 돌고 있는가
+    sync: { ...syncStatus },   // Supabase와 맞추고 있는가
   };
 }
 
@@ -915,7 +917,12 @@ export async function handle(req, res) {
     if (route.opts.teacher && !teacher) throw bad('교사 화면에서만 할 수 있어요.', 401);
     const g = Number(body.group ?? url.searchParams.get('group'));
     const group = [1, 2, 3, 4, 5].includes(g) ? g : 0;
-    const out = await route.handler({ req, url, params, body, teacher, group });
+    const work = () => route.handler({ req, url, params, body, teacher, group });
+    // Supabase를 쓰면: 읽는 요청은 먼저 최신 내용을 받아 오고, 고치는 요청은 받아 오기 → 처리 → 올리기를 한 묶음으로 한다
+    let out;
+    if (!SYNC) out = await work();
+    else if (req.method === 'GET') { await refresh(); out = await work(); }
+    else out = await synced(scopeOf(url.pathname, body), work);
     send(200, out ?? { ok: true });
   } catch (e) {
     if (e instanceof HttpError) return send(e.status, { error: e.message });
@@ -945,6 +952,8 @@ if (!HOSTED) http.createServer(handle).listen(PORT, () => {
   console.log('\n  도토리에서 온 편지 · 마을 민원 창구');
   console.log(`  이 컴퓨터에서      http://localhost:${PORT}`);
   for (const ip of nets) console.log(`  같은 와이파이에서  http://${ip}:${PORT}`);
+  console.log(`  저장               ${SYNC ? 'Supabase와 맞춤 (다른 기기와 동기화)' : '이 컴퓨터의 data 폴더'}`);
+  if (SYNC) refresh();
   console.log(`  AI 연결            ${ai.ready ? `${ai.label} · ${ai.model}` : `아직 없음 — ${ai.reason || '교사 화면 → 설정에서 API 키 입력'}`}`);
   if (teacherPin() === '0000') console.log('  교사 확인 번호     0000 (기본값 — .env의 TEACHER_PIN으로 바꾸세요)');
   console.log('');

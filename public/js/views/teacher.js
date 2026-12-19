@@ -103,7 +103,11 @@ export async function mount(root) {
   // ───────────────────────── 수업 진행: 다섯 마을과 지금 할 일 ─────────────────────────
   function tabClass() {
     const wrap = h('div');
-    if (data.hosted) {
+    if (data.sync && data.sync.on) {
+      wrap.append(data.sync.ok === false
+        ? h('div', { class: 'note coral', style: { marginBottom: '14px' } }, h('b', null, 'Supabase와 맞추지 못했어요 · '), data.sync.error, ' 지금은 이 서버에만 저장되고 있어요.')
+        : h('div', { class: 'note teal', style: { marginBottom: '14px' } }, icon('check', 16), ' Supabase에 저장하고 있어요. 다른 기기에서 열어도 같은 내용이 보여요.'));
+    } else if (data.hosted) {
       wrap.append(h('div', { class: 'note', style: { marginBottom: '14px' } }, '이 주소는 체험용이에요. 한동안 아무도 쓰지 않으면 진행한 내용이 처음으로 돌아가요. 수업이나 발표에서는 선생님 컴퓨터에서 켠 주소(npm start)를 쓰는 편이 안전해요.'));
     }
     if (!data.ai.ready) {

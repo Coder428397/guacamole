@@ -43,6 +43,23 @@ npm start
 - 키가 없어도 시뮬레이터는 모두 동작합니다. 그때 주민 편지는 실행 기록을 옮겨 적은 **대체 편지**가 되고, 교사가 확인해야 학생에게 전달됩니다.
 - **미성년 학생이 쓰는 수업이라면 약관을 먼저 확인하세요.** Gemini 무료 등급 약관은 18세 미만이 쓸 가능성이 큰 앱에 쓰는 것을 금지하고, Claude와 OpenAI도 미성년자가 쓰는 서비스에 조건을 둡니다. 이 앱에서 학생은 AI와 직접 대화하지 않지만, 실제 교실에 쓰기 전에 학교와 함께 확인이 필요합니다.
 
+## 여러 기기에서 같은 내용 보기 (Supabase)
+
+기본은 이 컴퓨터의 `data/` 폴더에 저장합니다. 같은 와이파이에서 선생님 컴퓨터 주소로 들어오면 그것만으로도 모두 같은 내용을 봅니다.
+Vercel처럼 서버가 쉬었다 켜지는 곳에 올리거나, 서버를 여러 곳에서 켜도 같은 내용을 보려면 Supabase를 붙입니다.
+
+1. [supabase.com](https://supabase.com)에서 프로젝트를 만듭니다(지역은 가까운 곳).
+2. 대시보드의 **SQL Editor**에 `supabase.sql` 내용을 붙여 넣고 **Run**을 누릅니다(한 번만).
+3. 프로젝트 주소(`https://xxxx.supabase.co`)와 **비밀 키**(`sb_secret_…`, Settings → API Keys)를 서버에 알려 줍니다.
+   - 내 컴퓨터: `.env`에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 적고 서버를 다시 켭니다.
+   - Vercel: 프로젝트 Settings → Environment Variables에 같은 두 값을 넣고 다시 배포합니다.
+4. 교사실 첫 화면에 "Supabase에 저장하고 있어요"가 보이면 된 것입니다. 안 되면 그 자리에 까닭이 나옵니다.
+
+- 처음 연결하면 그 서버가 가진 내용이 Supabase에 올라가고, 그 뒤로는 Supabase의 내용이 기준입니다.
+- 마을마다 한 줄씩 따로 저장해서, 서로 다른 모둠이 동시에 저장해도 덮어쓰지 않습니다. 다른 기기의 변화는 화면이 몇 초마다 확인해 받아 옵니다.
+- **비밀 키는 서버에서만 씁니다.** 화면 코드나 깃에 올리지 마세요. 표는 줄 단위 보안(RLS)이 켜져 있어 공개 키로는 읽을 수 없습니다.
+- AI의 API 키는 Supabase에 올리지 않습니다. Vercel에서 AI를 쓰려면 `AI_PROVIDER`, `AI_API_KEY`를 환경 변수로 따로 넣습니다.
+
 ## 수업 흐름과 화면
 
 기록지(제작 기록지, 판단 기록지)는 **종이로** 씁니다. 화면에는 마을을 움직이고 확인받는 데 꼭 필요한 것만 적습니다.
@@ -93,6 +110,7 @@ server/agent.js    AI 주민 에이전트 (고르기 → 쓰기 → 대조 → �
 server/prompts.js  지시문
 server/guard.js    개인정보 필터, 출력 검증
 server/ai.js       Gemini · Groq · OpenRouter · Claude · OpenAI 호환 연결
+server/remote.js   Supabase와 맞추기 (여러 기기 동기화, 선택)
 server/seed.js     예시 마을 다섯 곳
 public/js/sim.js   시뮬레이터 (서버와 브라우저가 같이 씀)
 public/js/scene/   섬과 마을 3D 장면 (three.js)
