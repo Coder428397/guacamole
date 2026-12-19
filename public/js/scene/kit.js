@@ -415,6 +415,67 @@ export function makeProp(type, rand) {
       break;
     }
     case 'lamp': g.add(lampPost(1.05)); break;
+    case 'person': {   // 관리인, 찾아온 이웃처럼 '사람'이 더해지는 사업
+      g.add(person('', 0.95));
+      g.add(cyl(0.125, 0.14, 0.14, PAL.teal, 0, 0.2, 0, 8));   // 조끼
+      break;
+    }
+    case 'clock': {    // 시각이나 시간표를 바꾸는 사업
+      g.add(cyl(0.04, 0.055, 0.72, PAL.dark, 0, 0, 0, 6));
+      const rim = cyl(0.34, 0.34, 0.07, PAL.dark, 0, 0, 0, 18);
+      rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.98, -0.035);
+      g.add(rim);
+      const face = cyl(0.28, 0.28, 0.09, PAL.white, 0, 0, 0, 18);
+      face.rotation.x = Math.PI / 2; face.position.set(0, 0.98, -0.035);
+      g.add(face);
+      g.add(box(0.035, 0.2, 0.02, PAL.dark, 0, 0.98, 0.02));
+      g.add(box(0.15, 0.035, 0.02, PAL.coral, 0.075, 0.965, 0.02));
+      break;
+    }
+    case 'calendar': { // 요일을 정하거나 당번을 나누는 사업
+      for (const x of [-0.3, 0.3]) g.add(box(0.05, 0.5, 0.05, PAL.woodDark, x, 0, 0));
+      g.add(box(0.82, 0.62, 0.06, PAL.white, 0, 0.42, 0));
+      g.add(box(0.82, 0.14, 0.08, PAL.coral, 0, 0.9, 0));
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+        const on = (r === 0 && c !== 1) || (r === 1 && c === 1);
+        g.add(box(0.2, 0.16, 0.02, on ? PAL.teal : 0xe4ddd0, -0.25 + c * 0.25, 0.68 - r * 0.2, 0.035));
+      }
+      break;
+    }
+    case 'helmet': {   // 안전모 같은 보호구를 나눠 주는 사업
+      g.add(box(0.8, 0.3, 0.5, PAL.wood));
+      g.add(box(0.84, 0.05, 0.54, PAL.woodDark, 0, 0.3, 0));
+      for (const [x, y, z] of [[-0.22, 0.35, 0.04], [0.22, 0.35, 0.04], [0, 0.5, -0.02]]) {
+        const hm = shade(new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 1), mat(0xf7d038)));
+        hm.scale.y = 0.62;
+        hm.position.set(x, y + 0.06, z);
+        g.add(hm);
+        g.add(box(0.3, 0.03, 0.12, 0xf7d038, x, y, z + 0.14));
+      }
+      break;
+    }
+    case 'coins': {    // 돈이나 도토리로 돕는 사업
+      const sack = shade(new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), mat(0xdcbb8c)));
+      sack.scale.y = 0.9;
+      sack.position.set(-0.18, 0.27, 0);
+      g.add(sack);
+      g.add(cyl(0.07, 0.13, 0.12, PAL.woodDark, -0.18, 0.5, 0, 8));
+      for (let i = 0; i < 4; i++) g.add(cyl(0.15, 0.15, 0.05, i % 2 ? 0xf7d038 : PAL.yellow, 0.34, i * 0.055, 0.12, 12));
+      for (let i = 0; i < 2; i++) g.add(cyl(0.15, 0.15, 0.05, i % 2 ? 0xf7d038 : PAL.yellow, 0.42, i * 0.055, -0.22, 12));
+      break;
+    }
+    case 'sensor': {   // 측정하는 곳을 늘리는 사업 (두 곳이 더해진다)
+      for (const x of [-0.75, 0.75]) {
+        g.add(cyl(0.03, 0.04, 0.8, PAL.metal, x, 0, 0, 6));
+        g.add(box(0.26, 0.3, 0.22, PAL.white, x, 0.78, 0));
+        g.add(box(0.28, 0.03, 0.24, PAL.gray, x, 0.86, 0));
+        g.add(box(0.28, 0.03, 0.24, PAL.gray, x, 0.96, 0));
+        const dome = shade(new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 1), mat(PAL.blue)));
+        dome.position.set(x, 1.14, 0);
+        g.add(dome);
+      }
+      break;
+    }
     case 'tree': {
       for (const [x, z, sc] of [[-0.45, 0.1, 0.85], [0.1, -0.2, 1.05], [0.55, 0.2, 0.8]]) {
         const t = pineTree(rand, sc);

@@ -130,7 +130,7 @@ export function seedVillages() {
       projects: [
         { id: 'p_gym', name: '체육관을 저녁 8시까지 열기', cost: 8, prop: 'hall', sets: [{ cond: 'gym', value: '저녁 8시까지 열림' }] },
         { id: 'p_bridge', name: '강 위에 보행교 놓기', cost: 16, prop: 'bridge', sets: [{ cond: 'bridge', value: '보행교로 건넘 (600m)' }] },
-        { id: 'p_probe', name: '측정 지점을 3곳으로 늘리기', cost: 6, prop: 'sign', sets: [{ cond: 'probe', value: '공장 쪽·도로 쪽을 더해 3곳' }] },
+        { id: 'p_probe', name: '측정 지점을 3곳으로 늘리기', cost: 6, prop: 'sensor', sets: [{ cond: 'probe', value: '공장 쪽·도로 쪽을 더해 3곳' }] },
       ],
       residents: [
         {
@@ -187,9 +187,9 @@ export function seedVillages() {
       ],
       projects: [
         { id: 'p_net', name: '건물 둘레에 낙하물 방지망 치기', cost: 12, prop: 'net', sets: [{ cond: 'net', value: '설치됨' }] },
-        { id: 'p_shift', name: '위층 작업과 아래층 정리 시간 나누기', cost: 4, prop: 'sign', sets: [{ cond: 'shift', value: '시간을 나누어 진행' }] },
+        { id: 'p_shift', name: '위층 작업과 아래층 정리 시간 나누기', cost: 4, prop: 'clock', sets: [{ cond: 'shift', value: '시간을 나누어 진행' }] },
         { id: 'p_yard', name: '자재 정리 구역을 빈터로 옮기기', cost: 8, prop: 'fence', sets: [{ cond: 'yard', value: '건물에서 떨어진 빈터' }] },
-        { id: 'p_gear', name: '새 안전모 나눠 주기', cost: 5, prop: 'box', sets: [{ cond: 'gear', value: '새것을 한 사람씩 받음' }] },
+        { id: 'p_gear', name: '새 안전모 나눠 주기', cost: 5, prop: 'helmet', sets: [{ cond: 'gear', value: '새것을 한 사람씩 받음' }] },
       ],
       residents: [
         {
@@ -245,8 +245,8 @@ export function seedVillages() {
         { id: 'market', name: '읍내 아침 장터 마감', value: '08:00', options: ['08:00'], kind: 'assumed', time: true, note: NOTE },
       ],
       projects: [
-        { id: 'p_open', name: '가게를 월·수·금 열기로 약속하기', cost: 3, prop: 'shop', sets: [{ cond: 'open', value: '월·수·금' }] },
-        { id: 'p_aid', name: '가게 운영비 지원하기', cost: 12, prop: 'box', sets: [{ cond: 'aid', value: '있음' }] },
+        { id: 'p_open', name: '가게를 월·수·금 열기로 약속하기', cost: 3, prop: 'calendar', sets: [{ cond: 'open', value: '월·수·금' }] },
+        { id: 'p_aid', name: '가게 운영비 지원하기', cost: 12, prop: 'coins', sets: [{ cond: 'aid', value: '있음' }] },
         { id: 'p_cool', name: '공동 저온 보관함 놓기', cost: 7, prop: 'cooler', sets: [{ cond: 'cool', value: '있음' }] },
         { id: 'p_truck', name: '월요일 아침 수거 트럭 부르기', cost: 9, prop: 'truck', sets: [{ cond: 'truck', value: '월요일 아침에 옴' }] },
       ],
@@ -306,10 +306,10 @@ export function seedVillages() {
       projects: [
         { id: 'p_room', name: '빈 가게를 고쳐 사랑방 만들기', cost: 8, prop: 'hall', sets: [{ cond: 'room', value: '있음' }] },
         { id: 'p_meal', name: '화·목 저녁 밥상 모임 열기', cost: 4, prop: 'table', sets: [{ cond: 'meal', value: '화·목 저녁 6시' }] },
-        { id: 'p_duty', name: '이웃 당번제로 문 열기와 정리 맡기', cost: 2, prop: 'sign', sets: [{ cond: 'keeper', value: '이웃 당번제' }] },
-        { id: 'p_keeper', name: '사랑방 관리인 두기', cost: 10, prop: 'lamp', sets: [{ cond: 'keeper', value: '관리인' }] },
-        { id: 'p_late', name: '정리 당번 마감을 밤 9시로 늦추기', cost: 2, prop: 'lamp', sets: [{ cond: 'dutyend', value: '21:00' }] },
-        { id: 'p_visit', name: '이웃 안부 방문 약속하기', cost: 3, prop: 'bench', sets: [{ cond: 'visit', value: '주 1회' }] },
+        { id: 'p_duty', name: '이웃 당번제로 문 열기와 정리 맡기', cost: 2, prop: 'calendar', sets: [{ cond: 'keeper', value: '이웃 당번제' }] },
+        { id: 'p_keeper', name: '사랑방 관리인 두기', cost: 10, prop: 'person', sets: [{ cond: 'keeper', value: '관리인' }] },
+        { id: 'p_late', name: '정리 당번 마감을 밤 9시로 늦추기', cost: 2, prop: 'clock', sets: [{ cond: 'dutyend', value: '21:00' }] },
+        { id: 'p_visit', name: '이웃 안부 방문 약속하기', cost: 3, prop: 'person', place: 'home', sets: [{ cond: 'visit', value: '주 1회' }] },
       ],
       residents: [
         {
@@ -353,6 +353,25 @@ export function seedVillages() {
     };
   }
   return villages;
+}
+
+// 예시 마을에서 사업 내용과 맞지 않던 소품을 바꾼 것: 사업 id → [예전 소품, 새 소품, 새 자리]
+const PROP_FIX = {
+  B: { p_probe: ['sign', 'sensor'] },
+  C: { p_shift: ['sign', 'clock'], p_gear: ['box', 'helmet'] },
+  D: { p_open: ['shop', 'calendar'], p_aid: ['box', 'coins'] },
+  E: { p_duty: ['sign', 'calendar'], p_keeper: ['lamp', 'person'], p_late: ['lamp', 'clock'], p_visit: ['bench', 'person', 'home'] },
+};
+
+/** 이미 저장돼 있는 예시 마을도 새 소품으로 보이게 한다. 모둠이 소품이나 자리를 직접 바꾼 사업은 건드리지 않는다. */
+export function upgradeVillage(v) {
+  const fix = v && v.example ? PROP_FIX[v.zone] : null;
+  if (!fix) return v;
+  for (const p of v.projects || []) {
+    const f = fix[p.id];
+    if (f && p.prop === f[0] && !p.place) { p.prop = f[1]; if (f[2]) p.place = f[2]; }
+  }
+  return v;
 }
 
 /** 새 마을(아직 아무것도 만들지 않은 빈 마을) */

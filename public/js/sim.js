@@ -51,6 +51,7 @@ export const PROPS = {
   sign: '안내판·전광판', net: '안전망', fence: '울타리·구역', box: '상자·물품',
   shop: '가게·판매대', cooler: '보관함', truck: '트럭', table: '밥상·탁자',
   lamp: '가로등·불빛', tree: '나무·숲', shelter: '지붕·쉼터',
+  person: '사람·돌보는 이', clock: '시계·시간 바꾸기', calendar: '달력·요일표', helmet: '안전모·보호구', coins: '지원금·도토리', sensor: '측정기',
 };
 
 // ───────────────────────── 시간 ─────────────────────────

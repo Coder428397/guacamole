@@ -6,7 +6,7 @@
 // API 키(AI 연결)는 여기에 올리지 않는다. 그것은 이 컴퓨터의 data/secrets.json이나 서버의 환경 변수에만 둔다.
 import crypto from 'node:crypto';
 import { getDb, saveDb, HOSTED } from './store.js';
-import { emptySolve } from './seed.js';
+import { emptySolve, upgradeVillage } from './seed.js';
 import { ZONES } from '../public/js/sim.js';
 
 const BASE = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -33,7 +33,7 @@ function read(key) {
 function write(key, value) {
   const db = getDb();
   if (key.startsWith('village_')) {
-    if (value && typeof value === 'object') db.villages[key.slice(8)] = { ...value, solve: { ...emptySolve(), ...(value.solve || {}) } };
+    if (value && typeof value === 'object') db.villages[key.slice(8)] = upgradeVillage({ ...value, solve: { ...emptySolve(), ...(value.solve || {}) } });
   } else if (key === 'settings') db.settings = { ...db.settings, ...(value || {}) };
   else db[key] = value;
 }

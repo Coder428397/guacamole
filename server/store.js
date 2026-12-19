@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultDb, emptySolve } from './seed.js';
+import { defaultDb, emptySolve, upgradeVillage } from './seed.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, '..');
@@ -47,7 +47,7 @@ export function getDb() {
     db.settings = { ...base.settings, ...(db.settings || {}) };
     db.reports = db.reports || [];
     db.aiLog = db.aiLog || [];
-    for (const v of Object.values(db.villages)) v.solve = { ...emptySolve(), ...(v.solve || {}) };
+    for (const v of Object.values(db.villages)) { v.solve = { ...emptySolve(), ...(v.solve || {}) }; upgradeVillage(v); }
   }
   return db;
 }
